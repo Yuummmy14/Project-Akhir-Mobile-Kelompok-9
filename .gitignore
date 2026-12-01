@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+DEVELOPMENT_PLAN.md
+TASK_LIST.md
+docs/
