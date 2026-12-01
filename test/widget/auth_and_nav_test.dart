@@ -6,20 +6,28 @@ import 'package:provider/provider.dart';
 
 import 'package:unhaspace/core/enums/user_role.dart';
 import 'package:unhaspace/core/theme/app_theme.dart';
+import 'package:unhaspace/models/bookmark_model.dart';
 import 'package:unhaspace/models/course_model.dart';
+import 'package:unhaspace/models/holiday_model.dart';
 import 'package:unhaspace/models/post_model.dart';
 import 'package:unhaspace/models/user_model.dart';
 import 'package:unhaspace/providers/auth_provider.dart';
+import 'package:unhaspace/providers/bookmark_provider.dart';
 import 'package:unhaspace/providers/course_provider.dart';
+import 'package:unhaspace/providers/holiday_provider.dart';
 import 'package:unhaspace/providers/post_provider.dart';
 import 'package:unhaspace/screens/auth/login_screen.dart';
 import 'package:unhaspace/screens/auth/register_screen.dart';
 import 'package:unhaspace/screens/courses/courses_screen.dart';
 import 'package:unhaspace/screens/home/home_screen.dart';
 import 'package:unhaspace/screens/main_navigation_screen.dart';
+import 'package:unhaspace/screens/saved/saved_screen.dart';
+import 'package:unhaspace/screens/search/search_screen.dart';
 import 'package:unhaspace/screens/splash/splash_screen.dart';
 import 'package:unhaspace/services/auth_service.dart';
+import 'package:unhaspace/services/bookmark_service.dart';
 import 'package:unhaspace/services/course_service.dart';
+import 'package:unhaspace/services/holiday_api_service.dart';
 import 'package:unhaspace/services/post_service.dart';
 import 'package:unhaspace/services/user_service.dart';
 
@@ -31,6 +39,10 @@ class MockPostService extends Mock implements PostService {}
 
 class MockCourseService extends Mock implements CourseService {}
 
+class MockBookmarkService extends Mock implements BookmarkService {}
+
+class MockHolidayApiService extends Mock implements HolidayApiService {}
+
 class MockUserCredential extends Mock implements UserCredential {}
 
 class MockFirebaseUser extends Mock implements User {}
@@ -39,6 +51,8 @@ Widget _buildTestApp({
   required AuthProvider authProvider,
   PostProvider? postProvider,
   CourseProvider? courseProvider,
+  BookmarkProvider? bookmarkProvider,
+  HolidayProvider? holidayProvider,
   required Widget home,
 }) {
   final mockPostService = MockPostService();
@@ -54,12 +68,40 @@ Widget _buildTestApp({
   final resolvedCourseProvider =
       courseProvider ?? CourseProvider(courseService: mockCourseService);
 
+  final mockBookmarkService = MockBookmarkService();
+  when(() => mockBookmarkService.streamUserBookmarks(any())).thenAnswer(
+    (_) => Stream<List<BookmarkModel>>.value(const <BookmarkModel>[]),
+  );
+  final resolvedBookmarkProvider =
+      bookmarkProvider ?? BookmarkProvider(bookmarkService: mockBookmarkService);
+
+  final mockHolidayApiService = MockHolidayApiService();
+  when(() => mockHolidayApiService.fetchUpcomingHolidays()).thenAnswer(
+    (_) async => <HolidayModel>[
+      HolidayModel(
+        date: DateTime(2026, 12, 25),
+        localName: 'Hari Raya Natal',
+        name: 'Christmas Day',
+        countryCode: 'ID',
+        types: const ['Public'],
+      ),
+    ],
+  );
+  final resolvedHolidayProvider =
+      holidayProvider ?? HolidayProvider(apiService: mockHolidayApiService);
+
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
       ChangeNotifierProvider<PostProvider>.value(value: resolvedPostProvider),
       ChangeNotifierProvider<CourseProvider>.value(
         value: resolvedCourseProvider,
+      ),
+      ChangeNotifierProvider<BookmarkProvider>.value(
+        value: resolvedBookmarkProvider,
+      ),
+      ChangeNotifierProvider<HolidayProvider>.value(
+        value: resolvedHolidayProvider,
       ),
     ],
     child: MaterialApp(
@@ -229,11 +271,11 @@ void main() {
 
       await tester.tap(find.text('Search'));
       await tester.pumpAndSettle();
-      expect(find.text('Menu Search'), findsOneWidget);
+      expect(find.byType(SearchScreen), findsOneWidget);
 
       await tester.tap(find.text('Saved'));
       await tester.pumpAndSettle();
-      expect(find.text('Menu Saved'), findsOneWidget);
+      expect(find.byType(SavedScreen), findsOneWidget);
 
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();

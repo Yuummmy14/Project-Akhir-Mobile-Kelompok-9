@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/bookmark_provider.dart';
 import 'providers/course_provider.dart';
+import 'providers/holiday_provider.dart';
 import 'providers/post_provider.dart';
 import 'screens/splash/splash_screen.dart';
 
@@ -29,19 +31,23 @@ Future<void> main() async {
   runApp(const UnhaspaceApp());
 }
 
-/// Root widget aplikasi UNHASPACE dengan MultiProvider.
+/// Root widget aplikasi UNHASPACE dengan ke-5 Provider resmi PRD v2.0.
 class UnhaspaceApp extends StatelessWidget {
   const UnhaspaceApp({
     super.key,
     this.authProvider,
     this.postProvider,
     this.courseProvider,
+    this.bookmarkProvider,
+    this.holidayProvider,
     this.home,
   });
 
   final AuthProvider? authProvider;
   final PostProvider? postProvider;
   final CourseProvider? courseProvider;
+  final BookmarkProvider? bookmarkProvider;
+  final HolidayProvider? holidayProvider;
   final Widget? home;
 
   @override
@@ -62,7 +68,22 @@ class UnhaspaceApp extends StatelessWidget {
           ChangeNotifierProvider<CourseProvider>(
             create: (_) => CourseProvider(),
           ),
-        // Pada Milestone 2, daftarkan juga BookmarkProvider dan HolidayProvider di sini.
+        if (bookmarkProvider != null)
+          ChangeNotifierProvider<BookmarkProvider>.value(
+            value: bookmarkProvider!,
+          )
+        else
+          ChangeNotifierProvider<BookmarkProvider>(
+            create: (_) => BookmarkProvider(),
+          ),
+        if (holidayProvider != null)
+          ChangeNotifierProvider<HolidayProvider>.value(
+            value: holidayProvider!,
+          )
+        else
+          ChangeNotifierProvider<HolidayProvider>(
+            create: (_) => HolidayProvider(),
+          ),
       ],
       child: MaterialApp(
         title: 'UNHASPACE',
