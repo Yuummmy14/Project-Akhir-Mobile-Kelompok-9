@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/course_provider.dart';
 import 'providers/post_provider.dart';
 import 'screens/splash/splash_screen.dart';
 
@@ -34,11 +35,13 @@ class UnhaspaceApp extends StatelessWidget {
     super.key,
     this.authProvider,
     this.postProvider,
+    this.courseProvider,
     this.home,
   });
 
   final AuthProvider? authProvider;
   final PostProvider? postProvider;
+  final CourseProvider? courseProvider;
   final Widget? home;
 
   @override
@@ -53,8 +56,13 @@ class UnhaspaceApp extends StatelessWidget {
           ChangeNotifierProvider<PostProvider>.value(value: postProvider!)
         else
           ChangeNotifierProvider<PostProvider>(create: (_) => PostProvider()),
-        // Pada Milestone 2, daftarkan juga CourseProvider, BookmarkProvider,
-        // dan HolidayProvider di sini.
+        if (courseProvider != null)
+          ChangeNotifierProvider<CourseProvider>.value(value: courseProvider!)
+        else
+          ChangeNotifierProvider<CourseProvider>(
+            create: (_) => CourseProvider(),
+          ),
+        // Pada Milestone 2, daftarkan juga BookmarkProvider dan HolidayProvider di sini.
       ],
       child: MaterialApp(
         title: 'UNHASPACE',

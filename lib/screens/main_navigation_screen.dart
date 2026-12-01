@@ -2,20 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/course_provider.dart';
 import '../providers/post_provider.dart';
 import '../widgets/post_card.dart';
 import '../widgets/state_widgets.dart';
+import 'admin/manage_courses_screen.dart';
+import 'courses/courses_screen.dart';
 import 'home/home_screen.dart';
-import 'post/create_post_screen.dart';
 import 'post/detail_post_screen.dart';
 import 'profile/profile_screen.dart';
 
 /// Navigasi utama aplikasi dengan 5 menu Bottom Navigation Bar:
 /// Home, Courses, Search, Saved, dan Profile (PRD v2.0).
 /// Aksi buat postingan baru menggunakan Floating Action Button (+) di Home/Courses.
-///
-/// Parameter tab opsional memudahkan integrasi modul Orang 2 dan Orang 3
-/// pada Milestone 2 tanpa bentrok file.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({
     super.key,
@@ -45,19 +44,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, 4);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final courseProvider = context.read<CourseProvider>();
+      if (courseProvider.state.isInitial) {
+        courseProvider.listenToCourses();
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final courseProvider = context.watch<CourseProvider>();
+    final courseOptions = courseProvider.courseOptionsMap;
+
     final pages = <Widget>[
-      widget.homePage ?? const HomeScreen(),
-      widget.coursesPage ??
-          const _ModulePlaceholderPage(
-            title: 'Courses',
-            icon: Icons.menu_book_outlined,
-            message:
-                'Daftar Mata Kuliah & Filter (modul Orang 3) akan terpasang di tab ini.',
+      widget.homePage ??
+          HomeScreen(
+            courseNameResolver: courseProvider.getCourseNameById,
+            courseOptions: courseOptions.isEmpty ? null : courseOptions,
           ),
+      widget.coursesPage ?? const CoursesScreen(),
       widget.searchPage ??
           const _ModulePlaceholderPage(
             title: 'Search',
@@ -73,8 +80,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 'Daftar Informasi Tersimpan (modul Orang 3) akan terpasang di tab ini.',
           ),
       widget.profilePage ??
-          const ProfileScreen(
-            userPostsSection: _UserPostsHistorySection(),
+          ProfileScreen(
+            onOpenManageCourses: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ManageCoursesScreen(),
+                ),
+              );
+            },
+            userPostsSection: const _UserPostsHistorySection(),
           ),
     ];
 
@@ -148,6 +162,7 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
   Widget build(BuildContext context) {
     final uid = context.watch<AuthProvider>().currentUid ?? '';
     final postProvider = context.watch<PostProvider>();
+    final courseProvider = context.watch<CourseProvider>();
     final userPosts = postProvider.postsByUser(uid);
 
     if (postProvider.state.isLoading && !postProvider.state.hasData) {
@@ -172,13 +187,15 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
           if (i > 0) const SizedBox(height: 10),
           PostCard(
             post: userPosts[i],
-            courseName: kDefaultCourseOptions[userPosts[i].courseId],
+            courseName: courseProvider.getCourseNameById(userPosts[i].courseId),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => DetailPostScreen(
                     post: userPosts[i],
-                    courseName: kDefaultCourseOptions[userPosts[i].courseId],
+                    courseName:
+                        courseProvider.getCourseNameById(userPosts[i].courseId),
+                    courseOptions: courseProvider.courseOptionsMap,
                   ),
                 ),
               );
