@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/post_model.dart';
 import '../providers/auth_provider.dart';
+import '../providers/bookmark_provider.dart';
 import '../providers/course_provider.dart';
+import '../providers/holiday_provider.dart';
 import '../providers/post_provider.dart';
+import '../widgets/holiday_banner.dart';
 import '../widgets/post_card.dart';
 import '../widgets/state_widgets.dart';
 import 'admin/manage_courses_screen.dart';
@@ -11,6 +15,8 @@ import 'courses/courses_screen.dart';
 import 'home/home_screen.dart';
 import 'post/detail_post_screen.dart';
 import 'profile/profile_screen.dart';
+import 'saved/saved_screen.dart';
+import 'search/search_screen.dart';
 
 /// Navigasi utama aplikasi dengan 5 menu Bottom Navigation Bar:
 /// Home, Courses, Search, Saved, dan Profile (PRD v2.0).
@@ -50,35 +56,49 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       if (courseProvider.state.isInitial) {
         courseProvider.listenToCourses();
       }
+      final holidayProvider = context.read<HolidayProvider>();
+      if (holidayProvider.state.isInitial) {
+        holidayProvider.loadUpcomingHolidays();
+      }
+      final uid = context.read<AuthProvider>().currentUid ?? '';
+      if (uid.isNotEmpty) {
+        context.read<BookmarkProvider>().listenToBookmarks(uid);
+      }
     });
+  }
+
+  Future<void> _handleBookmarkTap(PostModel post) async {
+    final uid = context.read<AuthProvider>().currentUid ?? '';
+    await context.read<BookmarkProvider>().toggleBookmark(
+          userId: uid,
+          post: post,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     final courseProvider = context.watch<CourseProvider>();
+    final bookmarkProvider = context.watch<BookmarkProvider>();
+    final holidayProvider = context.watch<HolidayProvider>();
     final courseOptions = courseProvider.courseOptionsMap;
 
     final pages = <Widget>[
       widget.homePage ??
           HomeScreen(
+            holidayBanner: const HolidayBanner(),
+            onRefreshExtra: holidayProvider.loadUpcomingHolidays,
             courseNameResolver: courseProvider.getCourseNameById,
             courseOptions: courseOptions.isEmpty ? null : courseOptions,
+            isBookmarkedSelector: bookmarkProvider.isBookmarked,
+            onBookmarkTap: _handleBookmarkTap,
           ),
-      widget.coursesPage ?? const CoursesScreen(),
-      widget.searchPage ??
-          const _ModulePlaceholderPage(
-            title: 'Search',
-            icon: Icons.search_rounded,
-            message:
-                'Pencarian & Filter Informasi (modul Orang 3) akan terpasang di tab ini.',
+      widget.coursesPage ??
+          CoursesScreen(
+            isBookmarkedSelector: bookmarkProvider.isBookmarked,
+            onBookmarkTap: _handleBookmarkTap,
           ),
-      widget.savedPage ??
-          const _ModulePlaceholderPage(
-            title: 'Saved',
-            icon: Icons.bookmark_border_rounded,
-            message:
-                'Daftar Informasi Tersimpan (modul Orang 3) akan terpasang di tab ini.',
-          ),
+      widget.searchPage ?? const SearchScreen(),
+      widget.savedPage ?? const SavedScreen(),
       widget.profilePage ??
           ProfileScreen(
             onOpenManageCourses: () {
@@ -88,7 +108,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
               );
             },
-            userPostsSection: const _UserPostsHistorySection(),
+            userPostsSection: _UserPostsHistorySection(
+              isBookmarkedSelector: bookmarkProvider.isBookmarked,
+              onBookmarkTap: _handleBookmarkTap,
+            ),
           ),
     ];
 
@@ -138,7 +161,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 }
 
 class _UserPostsHistorySection extends StatefulWidget {
-  const _UserPostsHistorySection();
+  const _UserPostsHistorySection({
+    required this.isBookmarkedSelector,
+    required this.onBookmarkTap,
+  });
+
+  final bool Function(String postId) isBookmarkedSelector;
+  final Future<void> Function(PostModel post) onBookmarkTap;
 
   @override
   State<_UserPostsHistorySection> createState() =>
@@ -188,6 +217,8 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
           PostCard(
             post: userPosts[i],
             courseName: courseProvider.getCourseNameById(userPosts[i].courseId),
+            isBookmarked: widget.isBookmarkedSelector(userPosts[i].postId),
+            onBookmarkTap: () => widget.onBookmarkTap(userPosts[i]),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -196,6 +227,9 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
                     courseName:
                         courseProvider.getCourseNameById(userPosts[i].courseId),
                     courseOptions: courseProvider.courseOptionsMap,
+                    isBookmarked:
+                        widget.isBookmarkedSelector(userPosts[i].postId),
+                    onBookmarkTap: () => widget.onBookmarkTap(userPosts[i]),
                   ),
                 ),
               );
@@ -203,30 +237,6 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _ModulePlaceholderPage extends StatelessWidget {
-  const _ModulePlaceholderPage({
-    required this.title,
-    required this.icon,
-    required this.message,
-  });
-
-  final String title;
-  final IconData icon;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: EmptyStateWidget(
-        icon: icon,
-        title: 'Menu $title',
-        subtitle: message,
-      ),
     );
   }
 }

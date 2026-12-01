@@ -1,16 +1,17 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/bookmark_provider.dart';
 import 'providers/course_provider.dart';
+import 'providers/holiday_provider.dart';
 import 'providers/post_provider.dart';
 import 'screens/splash/splash_screen.dart';
-
-// Setelah Orang 2 menyelesaikan T2.6, aktifkan import NotificationService:
-// import 'services/notification_service.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,33 +20,42 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    // Setelah T2.6 siap:
-    // FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    // await NotificationService().init();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    await NotificationService.instance.init();
   } catch (e) {
-    debugPrint('Gagal inisialisasi Firebase: $e');
+    debugPrint('Gagal inisialisasi Firebase / Notifikasi: $e');
   }
 
   runApp(const UnhaspaceApp());
 }
 
-/// Root widget aplikasi UNHASPACE dengan MultiProvider.
+/// Root widget aplikasi UNHASPACE dengan ke-5 Provider resmi PRD v2.0
+/// serta integrasi `NotificationService` ke `BookmarkProvider`.
 class UnhaspaceApp extends StatelessWidget {
   const UnhaspaceApp({
     super.key,
     this.authProvider,
     this.postProvider,
     this.courseProvider,
+    this.bookmarkProvider,
+    this.holidayProvider,
+    this.notificationService,
     this.home,
   });
 
   final AuthProvider? authProvider;
   final PostProvider? postProvider;
   final CourseProvider? courseProvider;
+  final BookmarkProvider? bookmarkProvider;
+  final HolidayProvider? holidayProvider;
+  final NotificationService? notificationService;
   final Widget? home;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedNotificationService =
+        notificationService ?? NotificationService.instance;
+
     return MultiProvider(
       providers: [
         if (authProvider != null)
@@ -62,7 +72,26 @@ class UnhaspaceApp extends StatelessWidget {
           ChangeNotifierProvider<CourseProvider>(
             create: (_) => CourseProvider(),
           ),
-        // Pada Milestone 2, daftarkan juga BookmarkProvider dan HolidayProvider di sini.
+        if (bookmarkProvider != null)
+          ChangeNotifierProvider<BookmarkProvider>.value(
+            value: bookmarkProvider!,
+          )
+        else
+          ChangeNotifierProvider<BookmarkProvider>(
+            create: (_) => BookmarkProvider(
+              onScheduleReminder:
+                  resolvedNotificationService.scheduleDeadlineReminder,
+              onCancelReminder: resolvedNotificationService.cancelReminder,
+            ),
+          ),
+        if (holidayProvider != null)
+          ChangeNotifierProvider<HolidayProvider>.value(
+            value: holidayProvider!,
+          )
+        else
+          ChangeNotifierProvider<HolidayProvider>(
+            create: (_) => HolidayProvider(),
+          ),
       ],
       child: MaterialApp(
         title: 'UNHASPACE',

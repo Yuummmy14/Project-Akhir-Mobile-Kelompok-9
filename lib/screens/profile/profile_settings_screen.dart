@@ -4,10 +4,16 @@ import 'package:provider/provider.dart';
 import '../../core/mixins/form_validator_mixin.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/notification_service.dart';
 
-/// Halaman pengaturan profil untuk mengubah nama tampilan pengguna (FR-10).
+/// Halaman pengaturan profil untuk mengubah nama tampilan dan pengaturan notifikasi (FR-10, FR-12).
 class ProfileSettingsScreen extends StatefulWidget {
-  const ProfileSettingsScreen({super.key});
+  const ProfileSettingsScreen({
+    super.key,
+    this.notificationService,
+  });
+
+  final NotificationService? notificationService;
 
   @override
   State<ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
@@ -17,12 +23,35 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen>
     with FormValidatorMixin {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late bool _notificationsEnabled;
+
+  NotificationService get _notificationService =>
+      widget.notificationService ?? NotificationService.instance;
 
   @override
   void initState() {
     super.initState();
     final currentName = context.read<AuthProvider>().currentUser?.name ?? '';
     _nameController = TextEditingController(text: currentName);
+    _notificationsEnabled = _notificationService.notificationsEnabled;
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    setState(() {
+      _notificationsEnabled = value;
+    });
+    await _notificationService.setNotificationsEnabled(value);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          value
+              ? 'Notifikasi informasi baru diaktifkan.'
+              : 'Notifikasi informasi baru dinonaktifkan.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -121,6 +150,29 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen>
                       ),
                     ],
                   ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: SwitchListTile(
+                  key: const Key('notification_toggle_switch'),
+                  activeThumbColor: AppColors.primaryMaroon,
+                  secondary: const Icon(
+                    Icons.notifications_active_outlined,
+                    color: AppColors.primaryMaroon,
+                  ),
+                  title: const Text(
+                    'Notifikasi Informasi Baru',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Terima pengumuman perkuliahan dan pengingat tenggat tugas.',
+                  ),
+                  value: _notificationsEnabled,
+                  onChanged: _toggleNotifications,
                 ),
               ),
             ),
