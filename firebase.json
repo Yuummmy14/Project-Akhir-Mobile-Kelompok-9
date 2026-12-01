@@ -1,0 +1,29 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "unhaspace-feace",
+          "appId": "1:477653533287:android:5705f037f0f6a3adb04ac2",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "unhaspace-feace",
+          "configurations": {
+            "android": "1:477653533287:android:5705f037f0f6a3adb04ac2",
+            "ios": "1:477653533287:ios:7a21a8126af0946db04ac2",
+            "macos": "1:477653533287:ios:7a21a8126af0946db04ac2",
+            "web": "1:477653533287:web:407ee04cd487c215b04ac2",
+            "windows": "1:477653533287:web:7b5b8a552720ec35b04ac2"
+          }
+        }
+      }
+    }
+  }
+}

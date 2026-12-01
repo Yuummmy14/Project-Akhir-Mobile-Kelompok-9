@@ -4,7 +4,8 @@ import '../../widgets/state_widgets.dart';
 import 'profile/profile_screen.dart';
 
 /// Navigasi utama aplikasi dengan 5 menu Bottom Navigation Bar:
-/// Home, Courses, Create, Saved, dan Profile (PRD Bab 8 & 11.3).
+/// Home, Courses, Search, Saved, dan Profile (PRD v2.0).
+/// Aksi buat postingan baru menggunakan Floating Action Button (+) di Home/Courses.
 ///
 /// Parameter tab opsional memudahkan integrasi modul Orang 2 dan Orang 3
 /// pada Milestone 2 tanpa bentrok file.
@@ -14,7 +15,7 @@ class MainNavigationScreen extends StatefulWidget {
     this.initialIndex = 0,
     this.homePage,
     this.coursesPage,
-    this.createPage,
+    this.searchPage,
     this.savedPage,
     this.profilePage,
   });
@@ -22,7 +23,7 @@ class MainNavigationScreen extends StatefulWidget {
   final int initialIndex;
   final Widget? homePage;
   final Widget? coursesPage;
-  final Widget? createPage;
+  final Widget? searchPage;
   final Widget? savedPage;
   final Widget? profilePage;
 
@@ -47,7 +48,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             title: 'Home',
             icon: Icons.home_outlined,
             message:
-                'Information Feed & WeatherBanner (modul Orang 2 & Orang 3) akan terpasang di tab ini.',
+                'Information Feed, HolidayBanner & FAB Create Post (modul Orang 2 & Orang 3) akan terpasang di tab ini.',
           ),
       widget.coursesPage ??
           const _ModulePlaceholderPage(
@@ -56,12 +57,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             message:
                 'Daftar Mata Kuliah & Filter (modul Orang 3) akan terpasang di tab ini.',
           ),
-      widget.createPage ??
+      widget.searchPage ??
           const _ModulePlaceholderPage(
-            title: 'Create',
-            icon: Icons.add_circle_outline,
+            title: 'Search',
+            icon: Icons.search_rounded,
             message:
-                'Formulir Buat Publikasi (modul Orang 2) akan terpasang di tab ini.',
+                'Pencarian & Filter Informasi (modul Orang 3) akan terpasang di tab ini.',
           ),
       widget.savedPage ??
           const _ModulePlaceholderPage(
@@ -98,9 +99,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             label: 'Courses',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.add_circle_outline),
-            activeIcon: Icon(Icons.add_circle_rounded),
-            label: 'Create',
+            icon: Icon(Icons.search_outlined),
+            activeIcon: Icon(Icons.search_rounded),
+            label: 'Search',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.bookmark_border_rounded),

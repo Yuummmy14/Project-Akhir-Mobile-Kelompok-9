@@ -192,9 +192,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Menu Courses'), findsOneWidget);
 
-      await tester.tap(find.text('Create'));
+      await tester.tap(find.text('Search'));
       await tester.pumpAndSettle();
-      expect(find.text('Menu Create'), findsOneWidget);
+      expect(find.text('Menu Search'), findsOneWidget);
 
       await tester.tap(find.text('Saved'));
       await tester.pumpAndSettle();

@@ -74,7 +74,7 @@ class AuthFailureException extends AppException {
   }
 }
 
-/// Exception untuk kegagalan pemanggilan REST API eksternal (mis. Open-Meteo).
+/// Exception untuk kegagalan pemanggilan REST API eksternal (mis. Nager.Date Public Holidays API).
 class ApiException extends AppException {
   const ApiException(super.message, {this.statusCode, super.code});
 
@@ -83,7 +83,7 @@ class ApiException extends AppException {
   factory ApiException.fromStatusCode(int statusCode) {
     if (statusCode == 400) {
       return ApiException(
-        'Permintaan ke server cuaca tidak valid.',
+        'Permintaan ke server layanan tidak valid.',
         statusCode: statusCode,
         code: 'bad-request',
       );
