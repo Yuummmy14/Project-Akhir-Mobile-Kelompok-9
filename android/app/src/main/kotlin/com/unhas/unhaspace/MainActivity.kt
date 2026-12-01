@@ -1,4 +1,4 @@
-package com.example.unhaspace
+package com.unhas.unhaspace
 
 import io.flutter.embedding.android.FlutterActivity
 
