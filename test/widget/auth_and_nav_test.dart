@@ -6,18 +6,30 @@ import 'package:provider/provider.dart';
 
 import 'package:unhaspace/core/enums/user_role.dart';
 import 'package:unhaspace/core/theme/app_theme.dart';
+import 'package:unhaspace/models/course_model.dart';
+import 'package:unhaspace/models/post_model.dart';
 import 'package:unhaspace/models/user_model.dart';
 import 'package:unhaspace/providers/auth_provider.dart';
+import 'package:unhaspace/providers/course_provider.dart';
+import 'package:unhaspace/providers/post_provider.dart';
 import 'package:unhaspace/screens/auth/login_screen.dart';
 import 'package:unhaspace/screens/auth/register_screen.dart';
+import 'package:unhaspace/screens/courses/courses_screen.dart';
+import 'package:unhaspace/screens/home/home_screen.dart';
 import 'package:unhaspace/screens/main_navigation_screen.dart';
 import 'package:unhaspace/screens/splash/splash_screen.dart';
 import 'package:unhaspace/services/auth_service.dart';
+import 'package:unhaspace/services/course_service.dart';
+import 'package:unhaspace/services/post_service.dart';
 import 'package:unhaspace/services/user_service.dart';
 
 class MockAuthService extends Mock implements AuthService {}
 
 class MockUserService extends Mock implements UserService {}
+
+class MockPostService extends Mock implements PostService {}
+
+class MockCourseService extends Mock implements CourseService {}
 
 class MockUserCredential extends Mock implements UserCredential {}
 
@@ -25,10 +37,31 @@ class MockFirebaseUser extends Mock implements User {}
 
 Widget _buildTestApp({
   required AuthProvider authProvider,
+  PostProvider? postProvider,
+  CourseProvider? courseProvider,
   required Widget home,
 }) {
-  return ChangeNotifierProvider<AuthProvider>.value(
-    value: authProvider,
+  final mockPostService = MockPostService();
+  when(() => mockPostService.streamPosts())
+      .thenAnswer((_) => Stream<List<PostModel>>.value(const <PostModel>[]));
+  final resolvedPostProvider =
+      postProvider ?? PostProvider(postService: mockPostService);
+
+  final mockCourseService = MockCourseService();
+  when(() => mockCourseService.streamCourses()).thenAnswer(
+    (_) => Stream<List<CourseModel>>.value(const <CourseModel>[]),
+  );
+  final resolvedCourseProvider =
+      courseProvider ?? CourseProvider(courseService: mockCourseService);
+
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+      ChangeNotifierProvider<PostProvider>.value(value: resolvedPostProvider),
+      ChangeNotifierProvider<CourseProvider>.value(
+        value: resolvedCourseProvider,
+      ),
+    ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
       home: home,
@@ -186,11 +219,13 @@ void main() {
         ),
       );
 
-      expect(find.text('Menu Home'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('UNHASPACE'), findsOneWidget);
 
       await tester.tap(find.text('Courses'));
       await tester.pumpAndSettle();
-      expect(find.text('Menu Courses'), findsOneWidget);
+      expect(find.byType(CoursesScreen), findsOneWidget);
+      expect(find.text('Mata Kuliah'), findsOneWidget);
 
       await tester.tap(find.text('Search'));
       await tester.pumpAndSettle();

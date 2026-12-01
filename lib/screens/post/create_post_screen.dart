@@ -1,0 +1,304 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/enums/post_category.dart';
+import '../../core/extensions/datetime_extension.dart';
+import '../../core/mixins/form_validator_mixin.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/post_model.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/post_provider.dart';
+
+/// Daftar mata kuliah default sementara sebelum terhubung ke `CourseProvider` (Orang 3).
+const Map<String, String> kDefaultCourseOptions = {
+  'mk-mobile': 'Pemrograman Mobile',
+  'mk-rpl': 'Rekayasa Perangkat Lunak',
+  'mk-basdat': 'Basis Data',
+  'mk-ai': 'Kecerdasan Buatan',
+  'mk-jarkom': 'Jaringan Komputer',
+  'mk-umum': 'Umum / Lintas Mata Kuliah',
+};
+
+/// Halaman pembuatan publikasi informasi baru (FR-04).
+class CreatePostScreen extends StatefulWidget {
+  const CreatePostScreen({
+    super.key,
+    this.courseOptions,
+  });
+
+  /// Peta `{courseId: courseName}` dari `CourseProvider` saat integrasi Milestone 2.
+  final Map<String, String>? courseOptions;
+
+  @override
+  State<CreatePostScreen> createState() => _CreatePostScreenState();
+}
+
+class _CreatePostScreenState extends State<CreatePostScreen>
+    with FormValidatorMixin {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
+  PostCategory _selectedCategory = PostCategory.announcement;
+  String? _selectedCourseId;
+  DateTime? _selectedDeadline;
+
+  Map<String, String> get _courses {
+    final options = widget.courseOptions;
+    if (options != null && options.isNotEmpty) return options;
+    return kDefaultCourseOptions;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCourseId = _courses.keys.first;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDeadline() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDeadline ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 3),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedDeadline = picked;
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
+
+    final authProvider = context.read<AuthProvider>();
+    final currentUser = authProvider.currentUser;
+    if (currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan login terlebih dahulu untuk membuat publikasi.'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
+    final postProvider = context.read<PostProvider>();
+    final now = DateTime.now();
+    final newPost = PostModel(
+      postId: '',
+      title: _titleController.text.trim(),
+      description: _descriptionController.text.trim(),
+      category: _selectedCategory,
+      courseId: _selectedCourseId ?? _courses.keys.first,
+      authorId: currentUser.uid,
+      authorName: currentUser.name,
+      deadline: _selectedDeadline,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final success = await postProvider.createPost(newPost);
+    if (!mounted) return;
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Informasi berhasil dipublikasikan.'),
+          backgroundColor: AppColors.successGreen,
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            postProvider.actionError ?? 'Gagal memublikasikan informasi.',
+          ),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isSubmitting = context.watch<PostProvider>().isSubmitting;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Buat Informasi'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Bagikan Informasi Perkuliahan',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('create_post_title_field'),
+                      controller: _titleController,
+                      textInputAction: TextInputAction.next,
+                      validator: validatePostTitle,
+                      decoration: const InputDecoration(
+                        labelText: 'Judul Informasi',
+                        hintText: 'Contoh: Perubahan Jadwal Pemrograman Mobile',
+                        prefixIcon: Icon(Icons.title_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<PostCategory>(
+                      key: const Key('create_post_category_dropdown'),
+                      initialValue: _selectedCategory,
+                      decoration: const InputDecoration(
+                        labelText: 'Kategori',
+                        prefixIcon: Icon(Icons.category_outlined),
+                      ),
+                      items: PostCategory.values
+                          .map(
+                            (category) => DropdownMenuItem<PostCategory>(
+                              value: category,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    category.icon,
+                                    size: 18,
+                                    color: category.color,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(category.label),
+                                ],
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() {
+                            _selectedCategory = value;
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      key: const Key('create_post_course_dropdown'),
+                      initialValue: _selectedCourseId,
+                      isExpanded: true,
+                      validator: (val) => validateRequiredSelection<String>(
+                        val,
+                        fieldName: 'Mata kuliah',
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Mata Kuliah',
+                        prefixIcon: Icon(Icons.menu_book_outlined),
+                      ),
+                      items: _courses.entries
+                          .map(
+                            (entry) => DropdownMenuItem<String>(
+                              value: entry.key,
+                              child: Text(
+                                entry.value,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedCourseId = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      key: const Key('create_post_description_field'),
+                      controller: _descriptionController,
+                      maxLines: 5,
+                      minLines: 4,
+                      validator: validatePostDescription,
+                      decoration: const InputDecoration(
+                        labelText: 'Deskripsi Lengkap',
+                        hintText:
+                            'Tuliskan detail jadwal, ruang kelas, tugas, atau tautan materi...',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    InkWell(
+                      key: const Key('create_post_deadline_picker'),
+                      onTap: _pickDeadline,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InputDecorator(
+                        decoration: InputDecoration(
+                          labelText: 'Tanggal Kejadian / Tenggat (Opsional)',
+                          prefixIcon: const Icon(Icons.event_outlined),
+                          suffixIcon: _selectedDeadline != null
+                              ? IconButton(
+                                  tooltip: 'Hapus tanggal',
+                                  onPressed: () {
+                                    setState(() {
+                                      _selectedDeadline = null;
+                                    });
+                                  },
+                                  icon: const Icon(Icons.clear_rounded),
+                                )
+                              : null,
+                        ),
+                        child: Text(
+                          _selectedDeadline != null
+                              ? _selectedDeadline!.formatTanggal()
+                              : 'Pilih tanggal jika ada tenggat',
+                          style: TextStyle(
+                            color: _selectedDeadline != null
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    ElevatedButton(
+                      key: const Key('create_post_submit_button'),
+                      onPressed: isSubmitting ? null : _submit,
+                      child: isSubmitting
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: AppColors.surfaceWhite,
+                              ),
+                            )
+                          : const Text('Publikasikan'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

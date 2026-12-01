@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../widgets/state_widgets.dart';
+import '../providers/auth_provider.dart';
+import '../providers/course_provider.dart';
+import '../providers/post_provider.dart';
+import '../widgets/post_card.dart';
+import '../widgets/state_widgets.dart';
+import 'admin/manage_courses_screen.dart';
+import 'courses/courses_screen.dart';
+import 'home/home_screen.dart';
+import 'post/detail_post_screen.dart';
 import 'profile/profile_screen.dart';
 
 /// Navigasi utama aplikasi dengan 5 menu Bottom Navigation Bar:
 /// Home, Courses, Search, Saved, dan Profile (PRD v2.0).
 /// Aksi buat postingan baru menggunakan Floating Action Button (+) di Home/Courses.
-///
-/// Parameter tab opsional memudahkan integrasi modul Orang 2 dan Orang 3
-/// pada Milestone 2 tanpa bentrok file.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({
     super.key,
@@ -38,25 +44,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, 4);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final courseProvider = context.read<CourseProvider>();
+      if (courseProvider.state.isInitial) {
+        courseProvider.listenToCourses();
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final courseProvider = context.watch<CourseProvider>();
+    final courseOptions = courseProvider.courseOptionsMap;
+
     final pages = <Widget>[
       widget.homePage ??
-          const _ModulePlaceholderPage(
-            title: 'Home',
-            icon: Icons.home_outlined,
-            message:
-                'Information Feed, HolidayBanner & FAB Create Post (modul Orang 2 & Orang 3) akan terpasang di tab ini.',
+          HomeScreen(
+            courseNameResolver: courseProvider.getCourseNameById,
+            courseOptions: courseOptions.isEmpty ? null : courseOptions,
           ),
-      widget.coursesPage ??
-          const _ModulePlaceholderPage(
-            title: 'Courses',
-            icon: Icons.menu_book_outlined,
-            message:
-                'Daftar Mata Kuliah & Filter (modul Orang 3) akan terpasang di tab ini.',
-          ),
+      widget.coursesPage ?? const CoursesScreen(),
       widget.searchPage ??
           const _ModulePlaceholderPage(
             title: 'Search',
@@ -71,7 +79,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             message:
                 'Daftar Informasi Tersimpan (modul Orang 3) akan terpasang di tab ini.',
           ),
-      widget.profilePage ?? const ProfileScreen(),
+      widget.profilePage ??
+          ProfileScreen(
+            onOpenManageCourses: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ManageCoursesScreen(),
+                ),
+              );
+            },
+            userPostsSection: const _UserPostsHistorySection(),
+          ),
     ];
 
     return Scaffold(
@@ -115,6 +133,76 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _UserPostsHistorySection extends StatefulWidget {
+  const _UserPostsHistorySection();
+
+  @override
+  State<_UserPostsHistorySection> createState() =>
+      _UserPostsHistorySectionState();
+}
+
+class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final postProvider = context.read<PostProvider>();
+      if (postProvider.state.isInitial) {
+        postProvider.listenToPosts();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = context.watch<AuthProvider>().currentUid ?? '';
+    final postProvider = context.watch<PostProvider>();
+    final courseProvider = context.watch<CourseProvider>();
+    final userPosts = postProvider.postsByUser(uid);
+
+    if (postProvider.state.isLoading && !postProvider.state.hasData) {
+      return const Card(
+        child: LoadingWidget(message: 'Memuat riwayat publikasi...'),
+      );
+    }
+
+    if (userPosts.isEmpty) {
+      return const Card(
+        child: EmptyStateWidget(
+          icon: Icons.article_outlined,
+          title: 'Belum Ada Riwayat Publikasi',
+          subtitle: 'Publikasi informasi yang Anda buat akan tampil di sini.',
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < userPosts.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          PostCard(
+            post: userPosts[i],
+            courseName: courseProvider.getCourseNameById(userPosts[i].courseId),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DetailPostScreen(
+                    post: userPosts[i],
+                    courseName:
+                        courseProvider.getCourseNameById(userPosts[i].courseId),
+                    courseOptions: courseProvider.courseOptionsMap,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ],
     );
   }
 }
