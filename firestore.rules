@@ -14,6 +14,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isEnrolledInCourse(courseId) {
+      return isSignedIn()
+        && courseId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.enrolledCourseIds;
+    }
+
     // Koleksi users: pengguna baru wajib role 'mahasiswa', tidak boleh eskalasi role sendiri
     match /users/{userId} {
       allow read: if isSignedIn();
@@ -32,14 +37,16 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // Koleksi posts: semua user login boleh baca & buat; edit/hapus hanya pemilik atau admin
+    // Koleksi posts: semua user login boleh baca; buat/ubah hanya jika admin atau mengikuti matkul terkait
     match /posts/{postId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
-        && request.resource.data.authorId == request.auth.uid;
+        && request.resource.data.authorId == request.auth.uid
+        && (isAdmin() || isEnrolledInCourse(request.resource.data.courseId));
       allow update: if isSignedIn()
         && (resource.data.authorId == request.auth.uid || isAdmin())
-        && request.resource.data.authorId == resource.data.authorId;
+        && request.resource.data.authorId == resource.data.authorId
+        && (isAdmin() || isEnrolledInCourse(request.resource.data.courseId));
       allow delete: if isSignedIn()
         && (resource.data.authorId == request.auth.uid || isAdmin());
     }

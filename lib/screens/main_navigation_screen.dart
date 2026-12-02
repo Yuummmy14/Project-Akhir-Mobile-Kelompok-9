@@ -83,9 +83,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final bookmarkProvider = context.watch<BookmarkProvider>();
     final holidayProvider = context.watch<HolidayProvider>();
     final enrolledCourseIds = authProvider.enrolledCourseIds;
-    final courseOptions = courseProvider.prioritizedCourseOptions(
-      enrolledCourseIds,
-    );
+    final uploadCourseOptions = authProvider.isAdmin
+        ? courseProvider.courseOptionsMap
+        : courseProvider.enrolledCourseOptions(enrolledCourseIds);
 
     final pages = <Widget>[
       widget.homePage ??
@@ -93,7 +93,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             holidayBanner: const HolidayBanner(),
             onRefreshExtra: holidayProvider.loadUpcomingHolidays,
             courseNameResolver: courseProvider.getCourseNameById,
-            courseOptions: courseOptions.isEmpty ? null : courseOptions,
+            courseOptions: courseProvider.courses.isEmpty
+                ? null
+                : uploadCourseOptions,
             isBookmarkedSelector: bookmarkProvider.isBookmarked,
             onBookmarkTap: _handleBookmarkTap,
             enrolledCourseIds: enrolledCourseIds,
@@ -209,10 +211,14 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
 
   @override
   Widget build(BuildContext context) {
-    final uid = context.watch<AuthProvider>().currentUid ?? '';
+    final authProvider = context.watch<AuthProvider>();
+    final uid = authProvider.currentUid ?? '';
     final postProvider = context.watch<PostProvider>();
     final courseProvider = context.watch<CourseProvider>();
     final userPosts = postProvider.postsByUser(uid);
+    final allowedCourseOptions = authProvider.isAdmin
+        ? courseProvider.courseOptionsMap
+        : courseProvider.enrolledCourseOptions(authProvider.enrolledCourseIds);
 
     if (postProvider.state.isLoading && !postProvider.state.hasData) {
       return const Card(
@@ -246,7 +252,7 @@ class _UserPostsHistorySectionState extends State<_UserPostsHistorySection> {
                     post: userPosts[i],
                     courseName:
                         courseProvider.getCourseNameById(userPosts[i].courseId),
-                    courseOptions: courseProvider.courseOptionsMap,
+                    courseOptions: allowedCourseOptions,
                     isBookmarked:
                         widget.isBookmarkedSelector(userPosts[i].postId),
                     onBookmarkTap: () => widget.onBookmarkTap(userPosts[i]),
