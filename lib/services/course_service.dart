@@ -53,6 +53,30 @@ class CourseService {
       courseName: 'Sistem Operasi',
       programStudy: 'Teknik Informatika',
     ),
+    CourseModel(
+      courseId: 'mk-si-enterprise',
+      courseCode: 'SI3101',
+      courseName: 'Sistem Informasi Enterprise',
+      programStudy: 'Sistem Informasi',
+    ),
+    CourseModel(
+      courseId: 'mk-si-manpro',
+      courseCode: 'SI3204',
+      courseName: 'Manajemen Proyek Sistem Informasi',
+      programStudy: 'Sistem Informasi',
+    ),
+    CourseModel(
+      courseId: 'mk-te-mikro',
+      courseCode: 'EL2201',
+      courseName: 'Sistem Mikroprosesor',
+      programStudy: 'Teknik Elektro',
+    ),
+    CourseModel(
+      courseId: 'mk-te-kendali',
+      courseCode: 'EL3102',
+      courseName: 'Sistem Kendali Dasar',
+      programStudy: 'Teknik Elektro',
+    ),
   ];
 
   /// Stream daftar mata kuliah secara *real-time* terurut berdasarkan `courseName`.

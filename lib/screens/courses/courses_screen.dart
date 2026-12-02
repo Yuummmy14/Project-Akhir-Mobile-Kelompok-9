@@ -13,7 +13,8 @@ import '../admin/manage_courses_screen.dart';
 import '../post/create_post_screen.dart';
 import '../post/detail_post_screen.dart';
 
-/// Halaman daftar mata kuliah dan filter publikasi per mata kuliah (`FR-08`).
+/// Halaman daftar mata kuliah, pilihan "Mata Kuliah Saya", filter prodi,
+/// dan publikasi per mata kuliah (`FR-08`).
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({
     super.key,
@@ -29,6 +30,9 @@ class CoursesScreen extends StatefulWidget {
 }
 
 class _CoursesScreenState extends State<CoursesScreen> {
+  String? _selectedProgramStudy;
+  bool _prodiInitialized = false;
+
   @override
   void initState() {
     super.initState();
@@ -45,13 +49,64 @@ class _CoursesScreenState extends State<CoursesScreen> {
     });
   }
 
+  String? _resolveDropdownValue(
+    List<String> availableProdis,
+    String userProdi,
+  ) {
+    if (!_prodiInitialized && availableProdis.isNotEmpty) {
+      _prodiInitialized = true;
+      final normalizedUser = userProdi.trim().toLowerCase();
+      for (final prodi in availableProdis) {
+        if (prodi.toLowerCase() == normalizedUser) {
+          _selectedProgramStudy = prodi;
+          break;
+        }
+      }
+    }
+    if (_selectedProgramStudy != null &&
+        !availableProdis.contains(_selectedProgramStudy)) {
+      return null;
+    }
+    return _selectedProgramStudy;
+  }
+
+  Future<void> _toggleEnroll(CourseModel course) async {
+    final authProvider = context.read<AuthProvider>();
+    final wasEnrolled = authProvider.isEnrolledInCourse(course.courseId);
+    final success = await authProvider.toggleEnrolledCourse(course.courseId);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? (wasEnrolled
+                  ? 'Berhenti mengikuti ${course.courseName}.'
+                  : 'Mengikuti ${course.courseName}.')
+              : (authProvider.errorMessage ??
+                  'Gagal memperbarui mata kuliah yang diikuti.'),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isAdmin = context.watch<AuthProvider>().isAdmin;
+    final authProvider = context.watch<AuthProvider>();
+    final isAdmin = authProvider.isAdmin;
     final courseProvider = context.watch<CourseProvider>();
     final postProvider = context.watch<PostProvider>();
     final state = courseProvider.state;
     final courses = courseProvider.courses;
+
+    final availableProdis = courseProvider.availableProgramStudies;
+    final userProdi = authProvider.currentUser?.programStudy ?? '';
+    final activeProdi = _resolveDropdownValue(availableProdis, userProdi);
+
+    final enrolledIds = authProvider.enrolledCourseIds.toSet();
+    final myCourses =
+        courses.where((c) => enrolledIds.contains(c.courseId)).toList();
+    final filteredCourses = courseProvider.coursesByProgramStudy(activeProdi);
 
     return Scaffold(
       appBar: AppBar(
@@ -81,6 +136,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
           postProvider: postProvider,
           isAdmin: isAdmin,
           courses: courses,
+          myCourses: myCourses,
+          filteredCourses: filteredCourses,
+          availableProdis: availableProdis,
+          activeProdi: activeProdi,
+          enrolledIds: enrolledIds,
           stateIsLoading: state.isLoading && !state.hasData,
           stateError:
               state.hasError && !state.hasData ? state.errorMessage : null,
@@ -95,6 +155,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
     required PostProvider postProvider,
     required bool isAdmin,
     required List<CourseModel> courses,
+    required List<CourseModel> myCourses,
+    required List<CourseModel> filteredCourses,
+    required List<String> availableProdis,
+    required String? activeProdi,
+    required Set<String> enrolledIds,
     required bool stateIsLoading,
     required String? stateError,
   }) {
@@ -141,32 +206,130 @@ class _CoursesScreenState extends State<CoursesScreen> {
       );
     }
 
-    return ListView.separated(
+    return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
-      itemCount: courses.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final course = courses[index];
-        final postCount = postProvider.postsByCourse(course.courseId).length;
+      children: [
+        if (myCourses.isNotEmpty) ...[
+          Text(
+            'Mata Kuliah Saya (${myCourses.length})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < myCourses.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _CourseCardItem(
+              course: myCourses[i],
+              postCount: postProvider.postsByCourse(myCourses[i].courseId).length,
+              isEnrolled: true,
+              onToggleEnroll: () => _toggleEnroll(myCourses[i]),
+              onTap: () => _openCoursePosts(context, myCourses[i]),
+            ),
+          ],
+          const SizedBox(height: 22),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Jelajahi & Pilih Mata Kuliah',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String?>(
+          key: const Key('courses_prodi_filter_dropdown'),
+          initialValue: activeProdi,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Filter Program Studi',
+            prefixIcon: Icon(Icons.school_outlined),
+          ),
+          items: [
+            const DropdownMenuItem<String?>(
+              value: null,
+              child: Text('Semua Program Studi'),
+            ),
+            ...availableProdis.map(
+              (prodi) => DropdownMenuItem<String?>(
+                value: prodi,
+                child: Text(prodi, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+          onChanged: (value) {
+            setState(() {
+              _selectedProgramStudy = value;
+            });
+          },
+        ),
+        const SizedBox(height: 12),
+        if (filteredCourses.isEmpty)
+          const Card(
+            child: EmptyStateWidget(
+              icon: Icons.filter_list_off_rounded,
+              title: 'Tidak Ada Mata Kuliah',
+              subtitle: 'Tidak ada mata kuliah pada program studi ini.',
+            ),
+          )
+        else
+          for (var i = 0; i < filteredCourses.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _CourseCardItem(
+              course: filteredCourses[i],
+              postCount:
+                  postProvider.postsByCourse(filteredCourses[i].courseId).length,
+              isEnrolled: enrolledIds.contains(filteredCourses[i].courseId),
+              onToggleEnroll: () => _toggleEnroll(filteredCourses[i]),
+              onTap: () => _openCoursePosts(context, filteredCourses[i]),
+            ),
+          ],
+      ],
+    );
+  }
 
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => CoursePostsScreen(
-                    course: course,
-                    isBookmarkedSelector: widget.isBookmarkedSelector,
-                    onBookmarkTap: widget.onBookmarkTap,
-                  ),
-                ),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
+  void _openCoursePosts(BuildContext context, CourseModel course) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CoursePostsScreen(
+          course: course,
+          isBookmarkedSelector: widget.isBookmarkedSelector,
+          onBookmarkTap: widget.onBookmarkTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _CourseCardItem extends StatelessWidget {
+  const _CourseCardItem({
+    required this.course,
+    required this.postCount,
+    required this.isEnrolled,
+    required this.onToggleEnroll,
+    required this.onTap,
+  });
+
+  final CourseModel course;
+  final int postCount;
+  final bool isEnrolled;
+  final VoidCallback onToggleEnroll;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -189,7 +352,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +361,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           course.courseName,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Text(
                           course.programStudy,
                           style: Theme.of(context).textTheme.bodySmall,
@@ -206,7 +369,15 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -226,17 +397,40 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
+                  const Spacer(),
+                  ActionChip(
+                    key: Key('enroll_course_${course.courseId}'),
+                    avatar: Icon(
+                      isEnrolled
+                          ? Icons.check_circle_rounded
+                          : Icons.add_circle_outline_rounded,
+                      size: 16,
+                      color: isEnrolled
+                          ? AppColors.surfaceWhite
+                          : AppColors.primaryMaroon,
+                    ),
+                    label: Text(
+                      isEnrolled ? 'Diikuti' : 'Ikuti',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isEnrolled
+                            ? AppColors.surfaceWhite
+                            : AppColors.primaryMaroon,
+                      ),
+                    ),
+                    backgroundColor: isEnrolled
+                        ? AppColors.primaryMaroon
+                        : AppColors.surfaceWhite,
+                    side: const BorderSide(color: AppColors.primaryMaroon),
+                    onPressed: onToggleEnroll,
                   ),
                 ],
               ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
