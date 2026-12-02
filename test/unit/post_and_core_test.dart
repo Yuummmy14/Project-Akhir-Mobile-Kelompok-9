@@ -217,4 +217,25 @@ void main() {
       provider.dispose();
     });
   });
+
+  group('DateTimeExtension Calendar & Time Tests', () {
+    test('formatJam, isSameDate, dan deadlineCountdown bekerja sesuai ekspektasi', () {
+      final now = DateTime(2026, 12, 2, 10, 0);
+      final todayLater = DateTime(2026, 12, 2, 23, 59);
+      final tomorrow = DateTime(2026, 12, 3, 9, 30);
+      final threeDays = DateTime(2026, 12, 5, 14, 5);
+      final past = DateTime(2026, 12, 1, 23, 59);
+
+      expect(todayLater.formatJam(), '23:59');
+      expect(threeDays.formatJam(), '14:05');
+      expect(todayLater.formatTanggalLengkap(), '2 Des 2026, 23:59');
+      expect(todayLater.isSameDate(now), isTrue);
+      expect(tomorrow.isSameDate(now), isFalse);
+
+      expect(todayLater.deadlineCountdown(now: now), 'Hari ini');
+      expect(tomorrow.deadlineCountdown(now: now), 'Besok');
+      expect(threeDays.deadlineCountdown(now: now), '3 hari lagi');
+      expect(past.deadlineCountdown(now: now), 'Sudah lewat');
+    });
+  });
 }

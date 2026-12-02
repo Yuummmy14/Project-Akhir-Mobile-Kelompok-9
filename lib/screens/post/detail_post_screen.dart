@@ -228,7 +228,7 @@ class DetailPostScreen extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Tanggal / Tenggat: ${activePost.deadline!.formatTanggal()}',
+                            'Tanggal / Tenggat: ${activePost.deadline!.formatTanggalLengkap()}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppColors.primaryMaroon,

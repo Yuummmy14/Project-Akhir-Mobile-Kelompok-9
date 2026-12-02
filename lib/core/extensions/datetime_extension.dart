@@ -25,10 +25,39 @@ extension DateTimeExtension on DateTime {
 
   /// Mengembalikan tanggal dan jam, mis. `12 Des 2026, 14:30`.
   String formatTanggalLengkap() {
+    return '${formatTanggal()}, ${formatJam()}';
+  }
+
+  /// Mengembalikan jam dalam format 24 jam, mis. `14:30`.
+  String formatJam() {
     final local = toLocal();
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
-    return '${formatTanggal()}, $hour:$minute';
+    return '$hour:$minute';
+  }
+
+  /// Mengecek apakah tanggal (tahun, bulan, hari) sama dengan [other].
+  bool isSameDate(DateTime other) {
+    final a = toLocal();
+    final b = other.toLocal();
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  /// Mengembalikan label sisa waktu menuju deadline, mis. `Besok`, `3 hari lagi`, `Hari ini`.
+  String deadlineCountdown({DateTime? now}) {
+    final reference = (now ?? DateTime.now()).toLocal();
+    final target = toLocal();
+    final refDate = DateTime(reference.year, reference.month, reference.day);
+    final targetDate = DateTime(target.year, target.month, target.day);
+    final dayDiff = targetDate.difference(refDate).inDays;
+
+    if (dayDiff < 0) return 'Sudah lewat';
+    if (dayDiff == 0) {
+      if (target.isBefore(reference)) return 'Lewat hari ini';
+      return 'Hari ini';
+    }
+    if (dayDiff == 1) return 'Besok';
+    return '$dayDiff hari lagi';
   }
 
   /// Mengembalikan waktu relatif dalam Bahasa Indonesia, mis. `5 menit lalu`.

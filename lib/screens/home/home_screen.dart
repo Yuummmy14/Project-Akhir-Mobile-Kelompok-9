@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/post_model.dart';
 import '../../providers/post_provider.dart';
 import '../../widgets/category_filter_bar.dart';
+import '../../widgets/home_highlight_banner.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/state_widgets.dart';
 import '../post/create_post_screen.dart';
@@ -24,6 +25,7 @@ class HomeScreen extends StatefulWidget {
     this.onBookmarkTap,
     this.enrolledCourseIds = const <String>[],
     this.onExploreCoursesTap,
+    this.onOpenCalendar,
   });
 
   final Widget? holidayBanner;
@@ -34,6 +36,7 @@ class HomeScreen extends StatefulWidget {
   final void Function(PostModel post)? onBookmarkTap;
   final List<String> enrolledCourseIds;
   final VoidCallback? onExploreCoursesTap;
+  final VoidCallback? onOpenCalendar;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -94,9 +97,24 @@ class _HomeScreenState extends State<HomeScreen> {
             ? const <PostModel>[]
             : basePosts);
 
+    final bannerPosts = (_onlyMyCourses && enrolledSet.isNotEmpty)
+        ? postProvider.allPosts
+            .where((p) => enrolledSet.contains(p.courseId))
+            .toList()
+        : postProvider.allPosts;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('UNHASPACE'),
+        actions: [
+          if (widget.onOpenCalendar != null)
+            IconButton(
+              key: const Key('home_calendar_icon_button'),
+              tooltip: 'Kalender Akademik',
+              icon: const Icon(Icons.calendar_month_rounded),
+              onPressed: widget.onOpenCalendar,
+            ),
+        ],
       ),
       body: RefreshIndicator(
         color: AppColors.primaryMaroon,
@@ -106,8 +124,31 @@ class _HomeScreenState extends State<HomeScreen> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-                child: widget.holidayBanner ?? const _HolidayBannerPlaceholder(),
+                padding: const EdgeInsets.only(top: 14, bottom: 10),
+                child: HomeHighlightBanner(
+                  posts: bannerPosts,
+                  courseNameResolver: (id) => _resolveCourseName(id) ?? id,
+                  holidaySlide:
+                      widget.holidayBanner ?? const _HolidayBannerPlaceholder(),
+                  onOpenCalendar: widget.onOpenCalendar,
+                  onPostTap: (post) {
+                    final isBookmarked =
+                        widget.isBookmarkedSelector?.call(post.postId) ?? false;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DetailPostScreen(
+                          post: post,
+                          courseName: _resolveCourseName(post.courseId),
+                          courseOptions: widget.courseOptions,
+                          isBookmarked: isBookmarked,
+                          onBookmarkTap: widget.onBookmarkTap != null
+                              ? () => widget.onBookmarkTap!(post)
+                              : null,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
             SliverToBoxAdapter(

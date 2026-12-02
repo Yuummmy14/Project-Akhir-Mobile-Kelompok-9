@@ -5,7 +5,9 @@ import '../../core/enums/post_category.dart';
 import '../../core/extensions/datetime_extension.dart';
 import '../../core/mixins/form_validator_mixin.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/holiday_model.dart';
 import '../../models/post_model.dart';
+import '../../providers/holiday_provider.dart';
 import '../../providers/post_provider.dart';
 import 'create_post_screen.dart';
 
@@ -69,16 +71,43 @@ class _EditPostScreenState extends State<EditPostScreen>
 
   Future<void> _pickDeadline() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final pickedDate = await showDatePicker(
       context: context,
       initialDate: _selectedDeadline ?? now,
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 3),
     );
-    if (picked != null && mounted) {
-      setState(() {
-        _selectedDeadline = picked;
-      });
+    if (pickedDate == null || !mounted) return;
+
+    final defaultTime = _selectedDeadline != null
+        ? TimeOfDay.fromDateTime(_selectedDeadline!)
+        : (_selectedCategory == PostCategory.assignment
+            ? const TimeOfDay(hour: 23, minute: 59)
+            : const TimeOfDay(hour: 8, minute: 0));
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: defaultTime,
+    );
+    if (!mounted) return;
+
+    final effectiveTime = pickedTime ?? defaultTime;
+    setState(() {
+      _selectedDeadline = DateTime(
+        pickedDate.year,
+        pickedDate.month,
+        pickedDate.day,
+        effectiveTime.hour,
+        effectiveTime.minute,
+      );
+    });
+  }
+
+  HolidayModel? _safeHolidayOnDate(BuildContext context, DateTime date) {
+    try {
+      return context.watch<HolidayProvider>().holidayOnDate(date);
+    } on ProviderNotFoundException {
+      return null;
     }
   }
 
@@ -234,7 +263,7 @@ class _EditPostScreenState extends State<EditPostScreen>
                       borderRadius: BorderRadius.circular(12),
                       child: InputDecorator(
                         decoration: InputDecoration(
-                          labelText: 'Tanggal Kejadian / Tenggat (Opsional)',
+                          labelText: 'Tanggal & Jam Tenggat (Opsional)',
                           prefixIcon: const Icon(Icons.event_outlined),
                           suffixIcon: _selectedDeadline != null
                               ? IconButton(
@@ -250,8 +279,8 @@ class _EditPostScreenState extends State<EditPostScreen>
                         ),
                         child: Text(
                           _selectedDeadline != null
-                              ? _selectedDeadline!.formatTanggal()
-                              : 'Pilih tanggal jika ada tenggat',
+                              ? _selectedDeadline!.formatTanggalLengkap()
+                              : 'Pilih tanggal & jam jika ada tenggat',
                           style: TextStyle(
                             color: _selectedDeadline != null
                                 ? AppColors.textPrimary
@@ -260,6 +289,46 @@ class _EditPostScreenState extends State<EditPostScreen>
                         ),
                       ),
                     ),
+                    if (_selectedDeadline != null)
+                      Builder(
+                        builder: (context) {
+                          final holiday =
+                              _safeHolidayOnDate(context, _selectedDeadline!);
+                          if (holiday == null) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF8E1),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFFFD54F),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    color: Color(0xFFE65100),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Perhatian: tanggal ini bertepatan dengan libur nasional (${holiday.localName}).',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF5D4037),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     const SizedBox(height: 22),
                     ElevatedButton(
                       key: const Key('edit_post_submit_button'),
