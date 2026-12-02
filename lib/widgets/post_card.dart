@@ -118,7 +118,7 @@ class PostCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Tenggat: ${post.deadline!.formatTanggal()}',
+                        'Tenggat: ${post.deadline!.formatTanggalLengkap()}',
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,

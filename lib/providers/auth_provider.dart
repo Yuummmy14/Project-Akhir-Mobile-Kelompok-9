@@ -31,6 +31,10 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _state.data != null;
   bool get isAdmin => _state.data?.role == UserRole.admin;
   String? get currentUid => _state.data?.uid;
+  List<String> get enrolledCourseIds =>
+      _state.data?.enrolledCourseIds ?? const <String>[];
+  bool isEnrolledInCourse(String courseId) =>
+      enrolledCourseIds.contains(courseId);
   bool get isLoading => _state.isLoading;
   String? get errorMessage => _state.errorMessage;
 
@@ -205,6 +209,36 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (e) {
       _state = ApiState.error('Gagal memperbarui nama tampilan: $e', user);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Menambah atau melepas mata kuliah dari daftar "Mata Kuliah Saya".
+  Future<bool> toggleEnrolledCourse(String courseId) async {
+    final user = _state.data;
+    if (user == null || courseId.isEmpty) {
+      return false;
+    }
+
+    final updated = List<String>.from(user.enrolledCourseIds);
+    if (updated.contains(courseId)) {
+      updated.remove(courseId);
+    } else {
+      updated.add(courseId);
+    }
+
+    try {
+      await _userService.updateEnrolledCourses(user.uid, updated);
+      _state = ApiState.success(user.copyWith(enrolledCourseIds: updated));
+      notifyListeners();
+      return true;
+    } on AppException catch (e) {
+      _state = ApiState.error(e.message, user);
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _state = ApiState.error('Gagal memperbarui mata kuliah: $e', user);
       notifyListeners();
       return false;
     }

@@ -5,13 +5,15 @@ import '../../core/theme/app_theme.dart';
 import '../../models/post_model.dart';
 import '../../providers/post_provider.dart';
 import '../../widgets/category_filter_bar.dart';
+import '../../widgets/home_highlight_banner.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/state_widgets.dart';
 import '../post/create_post_screen.dart';
 import '../post/detail_post_screen.dart';
 
 /// Halaman utama Information Feed UNHASPACE (FR-03, FR-08, FR-13).
-/// Dilengkapi slot [holidayBanner] (Orang 3) dan FAB Create Post (PRD v2.0).
+/// Dilengkapi slot [holidayBanner] (Orang 3), toggle "Matkul Saya" / "Semua Info",
+/// dan FAB Create Post (PRD v2.0).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -21,6 +23,9 @@ class HomeScreen extends StatefulWidget {
     this.courseOptions,
     this.isBookmarkedSelector,
     this.onBookmarkTap,
+    this.enrolledCourseIds = const <String>[],
+    this.onExploreCoursesTap,
+    this.onOpenCalendar,
   });
 
   final Widget? holidayBanner;
@@ -29,15 +34,21 @@ class HomeScreen extends StatefulWidget {
   final Map<String, String>? courseOptions;
   final bool Function(String postId)? isBookmarkedSelector;
   final void Function(PostModel post)? onBookmarkTap;
+  final List<String> enrolledCourseIds;
+  final VoidCallback? onExploreCoursesTap;
+  final VoidCallback? onOpenCalendar;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  late bool _onlyMyCourses;
+
   @override
   void initState() {
     super.initState();
+    _onlyMyCourses = widget.enrolledCourseIds.isNotEmpty;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final postProvider = context.read<PostProvider>();
@@ -45,6 +56,18 @@ class _HomeScreenState extends State<HomeScreen> {
         postProvider.listenToPosts();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enrolledCourseIds.isEmpty &&
+        widget.enrolledCourseIds.isNotEmpty) {
+      _onlyMyCourses = true;
+    } else if (oldWidget.enrolledCourseIds.isNotEmpty &&
+        widget.enrolledCourseIds.isEmpty) {
+      _onlyMyCourses = false;
+    }
   }
 
   Future<void> _handleRefresh() async {
@@ -66,11 +89,32 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final postProvider = context.watch<PostProvider>();
     final state = postProvider.state;
-    final posts = postProvider.filteredPosts;
+    final enrolledSet = widget.enrolledCourseIds.toSet();
+    final basePosts = postProvider.filteredPosts;
+    final posts = (_onlyMyCourses && enrolledSet.isNotEmpty)
+        ? basePosts.where((p) => enrolledSet.contains(p.courseId)).toList()
+        : (_onlyMyCourses && enrolledSet.isEmpty
+            ? const <PostModel>[]
+            : basePosts);
+
+    final bannerPosts = (_onlyMyCourses && enrolledSet.isNotEmpty)
+        ? postProvider.allPosts
+            .where((p) => enrolledSet.contains(p.courseId))
+            .toList()
+        : postProvider.allPosts;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('UNHASPACE'),
+        actions: [
+          if (widget.onOpenCalendar != null)
+            IconButton(
+              key: const Key('home_calendar_icon_button'),
+              tooltip: 'Kalender Akademik',
+              icon: const Icon(Icons.calendar_month_rounded),
+              onPressed: widget.onOpenCalendar,
+            ),
+        ],
       ),
       body: RefreshIndicator(
         color: AppColors.primaryMaroon,
@@ -80,8 +124,83 @@ class _HomeScreenState extends State<HomeScreen> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: widget.holidayBanner ?? const _HolidayBannerPlaceholder(),
+                padding: const EdgeInsets.only(top: 14, bottom: 10),
+                child: HomeHighlightBanner(
+                  posts: bannerPosts,
+                  courseNameResolver: (id) => _resolveCourseName(id) ?? id,
+                  holidaySlide:
+                      widget.holidayBanner ?? const _HolidayBannerPlaceholder(),
+                  onOpenCalendar: widget.onOpenCalendar,
+                  onPostTap: (post) {
+                    final isBookmarked =
+                        widget.isBookmarkedSelector?.call(post.postId) ?? false;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DetailPostScreen(
+                          post: post,
+                          courseName: _resolveCourseName(post.courseId),
+                          courseOptions: widget.courseOptions,
+                          isBookmarked: isBookmarked,
+                          onBookmarkTap: widget.onBookmarkTap != null
+                              ? () => widget.onBookmarkTap!(post)
+                              : null,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      key: const Key('home_filter_my_courses'),
+                      label: Text(
+                        enrolledSet.isEmpty
+                            ? 'Matkul Saya'
+                            : 'Matkul Saya (${enrolledSet.length})',
+                      ),
+                      selected: _onlyMyCourses,
+                      selectedColor: AppColors.primaryMaroon,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _onlyMyCourses
+                            ? AppColors.surfaceWhite
+                            : AppColors.textPrimary,
+                      ),
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        setState(() {
+                          _onlyMyCourses = true;
+                        });
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      key: const Key('home_filter_all_posts'),
+                      label: const Text('Semua Info'),
+                      selected: !_onlyMyCourses,
+                      selectedColor: AppColors.primaryMaroon,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: !_onlyMyCourses
+                            ? AppColors.surfaceWhite
+                            : AppColors.textPrimary,
+                      ),
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        setState(() {
+                          _onlyMyCourses = false;
+                        });
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -104,6 +223,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: ErrorStateWidget(
                   message: state.errorMessage ?? 'Gagal memuat informasi.',
                   onRetry: postProvider.refreshPosts,
+                ),
+              )
+            else if (_onlyMyCourses && enrolledSet.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyStateWidget(
+                  icon: Icons.menu_book_outlined,
+                  title: 'Belum Memilih Mata Kuliah',
+                  subtitle:
+                      'Pilih mata kuliah yang Anda ikuti di tab Courses agar feed menampilkan informasi yang relevan.',
+                  action: widget.onExploreCoursesTap != null
+                      ? SizedBox(
+                          width: 210,
+                          child: ElevatedButton.icon(
+                            onPressed: widget.onExploreCoursesTap,
+                            icon: const Icon(Icons.menu_book_rounded, size: 18),
+                            label: const Text('Pilih Mata Kuliah'),
+                          ),
+                        )
+                      : null,
                 ),
               )
             else if (posts.isEmpty)

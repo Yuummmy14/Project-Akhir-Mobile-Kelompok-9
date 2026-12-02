@@ -53,6 +53,30 @@ class CourseService {
       courseName: 'Sistem Operasi',
       programStudy: 'Teknik Informatika',
     ),
+    CourseModel(
+      courseId: 'mk-si-enterprise',
+      courseCode: 'SI3101',
+      courseName: 'Sistem Informasi Enterprise',
+      programStudy: 'Sistem Informasi',
+    ),
+    CourseModel(
+      courseId: 'mk-si-manpro',
+      courseCode: 'SI3204',
+      courseName: 'Manajemen Proyek Sistem Informasi',
+      programStudy: 'Sistem Informasi',
+    ),
+    CourseModel(
+      courseId: 'mk-te-mikro',
+      courseCode: 'EL2201',
+      courseName: 'Sistem Mikroprosesor',
+      programStudy: 'Teknik Elektro',
+    ),
+    CourseModel(
+      courseId: 'mk-te-kendali',
+      courseCode: 'EL3102',
+      courseName: 'Sistem Kendali Dasar',
+      programStudy: 'Teknik Elektro',
+    ),
   ];
 
   /// Stream daftar mata kuliah secara *real-time* terurut berdasarkan `courseName`.
@@ -115,21 +139,26 @@ class CourseService {
     }
   }
 
-  /// Mengisi data awal mata kuliah jika koleksi `courses` masih kosong.
-  /// Mengembalikan jumlah dokumen yang berhasil ditambahkan.
+  /// Mengisi data awal mata kuliah dari [initialCourses] yang belum ada di koleksi `courses`.
+  /// Mengembalikan jumlah dokumen baru yang berhasil ditambahkan.
   Future<int> seedInitialCourses() async {
     try {
-      final existing = await _coursesRef.limit(1).get();
-      if (existing.docs.isNotEmpty) {
+      final existing = await _coursesRef.get();
+      final existingIds = existing.docs.map((doc) => doc.id).toSet();
+      final missingCourses = initialCourses
+          .where((course) => !existingIds.contains(course.courseId))
+          .toList();
+
+      if (missingCourses.isEmpty) {
         return 0;
       }
 
       final batch = _db.batch();
-      for (final course in initialCourses) {
+      for (final course in missingCourses) {
         batch.set(_coursesRef.doc(course.courseId), course.toMap());
       }
       await batch.commit();
-      return initialCourses.length;
+      return missingCourses.length;
     } on FirebaseException catch (e) {
       throw FirestoreException.fromFirebaseCode(e.code);
     } catch (e) {

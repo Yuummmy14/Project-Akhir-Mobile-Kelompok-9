@@ -18,6 +18,7 @@ import 'package:unhaspace/services/auth_service.dart';
 import 'package:unhaspace/services/post_service.dart';
 import 'package:unhaspace/services/user_service.dart';
 import 'package:unhaspace/widgets/category_filter_bar.dart';
+import 'package:unhaspace/widgets/post_card.dart';
 
 class MockPostService extends Mock implements PostService {}
 
@@ -136,9 +137,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Info Hari Libur Akademik'), findsOneWidget);
+      expect(find.byKey(const Key('home_highlight_pageview')), findsOneWidget);
       expect(find.text('Pengumuman Kuliah Pengganti'), findsOneWidget);
-      expect(find.text('Tugas Basis Data Lanjut'), findsOneWidget);
+      expect(find.text('Tugas Basis Data Lanjut'), findsWidgets);
 
       // Filter berdasarkan kategori Tugas
       await tester.tap(
@@ -149,8 +150,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Tugas Basis Data Lanjut'), findsOneWidget);
-      expect(find.text('Pengumuman Kuliah Pengganti'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(PostCard),
+          matching: find.text('Tugas Basis Data Lanjut'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PostCard),
+          matching: find.text('Pengumuman Kuliah Pengganti'),
+        ),
+        findsNothing,
+      );
 
       // Kembali ke Semua lalu tekan FAB untuk membuka CreatePostScreen
       await tester.tap(find.text('Semua'));
@@ -180,6 +193,99 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Belum Ada Informasi'), findsOneWidget);
+    });
+
+    testWidgets(
+        'menampilkan hanya post matkul yang diikuti saat enrolledCourseIds terisi dan semua saat tap Semua Info',
+        (tester) async {
+      when(() => mockPostService.streamPosts())
+          .thenAnswer((_) => Stream<List<PostModel>>.value(samplePosts));
+
+      final authProvider = await buildSignedInAuthProvider(ownerUser);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          postProvider: postProvider,
+          child: const HomeScreen(
+            enrolledCourseIds: ['mk-mobile'],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Default hanya tampil post dari mk-mobile
+      expect(find.text('Pengumuman Kuliah Pengganti'), findsOneWidget);
+      expect(find.text('Tugas Basis Data Lanjut'), findsNothing);
+
+      // Tap Semua Info -> kedua post tampil
+      await tester.tap(find.byKey(const Key('home_filter_all_posts')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pengumuman Kuliah Pengganti'), findsOneWidget);
+      expect(find.text('Tugas Basis Data Lanjut'), findsWidgets);
+    });
+
+    testWidgets(
+        'HomeScreen menampilkan Smart Banner 3-slide dan tombol Kalender Akademik',
+        (tester) async {
+      final upcomingPost = PostModel(
+        postId: 'p-upcoming',
+        title: 'Submit Proyek Mobile',
+        description: 'Kumpul via Sikola sebelum tengah malam',
+        category: PostCategory.assignment,
+        courseId: 'mk-mobile',
+        authorId: 'uid-owner',
+        authorName: 'Mahasiswa Owner',
+        deadline: DateTime.now().add(const Duration(days: 2)),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      when(() => mockPostService.streamPosts()).thenAnswer(
+        (_) => Stream<List<PostModel>>.value([upcomingPost, samplePosts.first]),
+      );
+
+      final authProvider = await buildSignedInAuthProvider(ownerUser);
+      final postProvider = PostProvider(postService: mockPostService);
+      var calendarOpened = false;
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          postProvider: postProvider,
+          child: HomeScreen(
+            onOpenCalendar: () => calendarOpened = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Slide 1 tampil: Deadline Terdekat
+      expect(find.byKey(const Key('home_highlight_pageview')), findsOneWidget);
+      expect(find.text('Deadline Terdekat'), findsOneWidget);
+      expect(find.text('Submit Proyek Mobile'), findsWidgets);
+
+      // Geser ke Slide 2: Pengumuman Terbaru
+      await tester.drag(
+        find.byKey(const Key('home_highlight_pageview')),
+        const Offset(-600, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Pengumuman Terbaru'), findsOneWidget);
+
+      // Geser ke Slide 3: Hari Libur
+      await tester.drag(
+        find.byKey(const Key('home_highlight_pageview')),
+        const Offset(-600, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('banner_slide_holiday')), findsOneWidget);
+
+      // Tap tombol kalender di AppBar
+      await tester.tap(find.byKey(const Key('home_calendar_icon_button')));
+      await tester.pumpAndSettle();
+      expect(calendarOpened, isTrue);
     });
   });
 

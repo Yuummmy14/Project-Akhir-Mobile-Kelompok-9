@@ -194,6 +194,39 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+        'menampilkan Mata Kuliah Saya saat enrolled dan tombol Ikuti memanggil updateEnrolledCourses',
+        (tester) async {
+      when(() => mockUserService.updateEnrolledCourses(any(), any()))
+          .thenAnswer((_) async {});
+
+      final authProvider = await buildSignedInAuth(mahasiswaUser);
+      final courseProvider = CourseProvider(courseService: mockCourseService);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          courseProvider: courseProvider,
+          postProvider: postProvider,
+          child: const CoursesScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('enroll_course_mk-mobile')));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => mockUserService.updateEnrolledCourses(
+          mahasiswaUser.uid,
+          ['mk-mobile'],
+        ),
+      ).called(1);
+      expect(find.text('Mata Kuliah Saya (1)'), findsOneWidget);
+      expect(find.text('Diikuti'), findsNWidgets(2));
+    });
   });
 
   group('ManageCoursesScreen RBAC Widget Tests', () {

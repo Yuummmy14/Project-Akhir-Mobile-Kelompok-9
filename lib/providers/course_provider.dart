@@ -30,6 +30,39 @@ class CourseProvider extends ChangeNotifier {
         for (final course in courses) course.courseId: course.courseName,
       };
 
+  /// Daftar program studi unik yang tersedia pada koleksi `courses` (terurut abjad).
+  List<String> get availableProgramStudies {
+    final prodiSet = courses
+        .map((c) => c.programStudy.trim())
+        .where((p) => p.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    return prodiSet;
+  }
+
+  /// Menyaring mata kuliah berdasarkan [programStudy] (case-insensitive).
+  List<CourseModel> coursesByProgramStudy(String? programStudy) {
+    final normalized = programStudy?.trim().toLowerCase() ?? '';
+    if (normalized.isEmpty) return courses;
+    return courses
+        .where((c) => c.programStudy.trim().toLowerCase() == normalized)
+        .toList();
+  }
+
+  /// Mengembalikan peta `{courseId: courseName}` dengan mata kuliah yang diikuti
+  /// berada di urutan paling atas untuk dropdown `CreatePostScreen`.
+  Map<String, String> prioritizedCourseOptions(List<String> enrolledCourseIds) {
+    if (enrolledCourseIds.isEmpty) return courseOptionsMap;
+    final enrolledSet = enrolledCourseIds.toSet();
+    final enrolled = courses.where((c) => enrolledSet.contains(c.courseId));
+    final others = courses.where((c) => !enrolledSet.contains(c.courseId));
+    return {
+      for (final course in [...enrolled, ...others])
+        course.courseId: course.courseName,
+    };
+  }
+
   /// Mencari [CourseModel] berdasarkan [courseId] menggunakan higher-order function.
   CourseModel? getCourseById(String courseId) {
     if (courseId.isEmpty) return null;

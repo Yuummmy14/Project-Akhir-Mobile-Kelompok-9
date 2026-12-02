@@ -11,6 +11,7 @@ import '../widgets/holiday_banner.dart';
 import '../widgets/post_card.dart';
 import '../widgets/state_widgets.dart';
 import 'admin/manage_courses_screen.dart';
+import 'calendar/academic_calendar_screen.dart';
 import 'courses/courses_screen.dart';
 import 'home/home_screen.dart';
 import 'post/detail_post_screen.dart';
@@ -77,10 +78,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
     final courseProvider = context.watch<CourseProvider>();
     final bookmarkProvider = context.watch<BookmarkProvider>();
     final holidayProvider = context.watch<HolidayProvider>();
-    final courseOptions = courseProvider.courseOptionsMap;
+    final enrolledCourseIds = authProvider.enrolledCourseIds;
+    final courseOptions = courseProvider.prioritizedCourseOptions(
+      enrolledCourseIds,
+    );
 
     final pages = <Widget>[
       widget.homePage ??
@@ -91,6 +96,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             courseOptions: courseOptions.isEmpty ? null : courseOptions,
             isBookmarkedSelector: bookmarkProvider.isBookmarked,
             onBookmarkTap: _handleBookmarkTap,
+            enrolledCourseIds: enrolledCourseIds,
+            onExploreCoursesTap: () {
+              setState(() {
+                _currentIndex = 1;
+              });
+            },
+            onOpenCalendar: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AcademicCalendarScreen(
+                    enrolledCourseIds: enrolledCourseIds,
+                  ),
+                ),
+              );
+            },
           ),
       widget.coursesPage ??
           CoursesScreen(

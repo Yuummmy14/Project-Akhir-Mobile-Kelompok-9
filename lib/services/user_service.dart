@@ -57,6 +57,19 @@ class UserService {
     }
   }
 
+  /// Memperbarui daftar mata kuliah yang diikuti (`enrolledCourseIds`) pada `users/{uid}`.
+  Future<void> updateEnrolledCourses(String uid, List<String> courseIds) async {
+    try {
+      await _usersRef.doc(uid).update({
+        FirestoreConstants.fieldEnrolledCourseIds: courseIds,
+      });
+    } on FirebaseException catch (e) {
+      throw FirestoreException.fromFirebaseCode(e.code);
+    } catch (e) {
+      throw FirestoreException('Gagal memperbarui mata kuliah yang diikuti: $e');
+    }
+  }
+
   /// Memperbarui nama tampilan pengguna dan menyinkronkan field `authorName`
   /// pada seluruh postingan lama milik pengguna tersebut melalui batch update.
   Future<void> updateUserName(String uid, String newName) async {

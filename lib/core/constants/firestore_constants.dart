@@ -14,6 +14,7 @@ abstract final class FirestoreConstants {
   static const String fieldProgramStudy = 'programStudy';
   static const String fieldRole = 'role';
   static const String fieldFcmToken = 'fcmToken';
+  static const String fieldEnrolledCourseIds = 'enrolledCourseIds';
   static const String fieldCreatedAt = 'createdAt';
 
   // Field Koleksi courses

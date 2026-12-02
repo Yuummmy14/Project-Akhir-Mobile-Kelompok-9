@@ -56,6 +56,12 @@ void main() {
       courseName: 'Basis Data',
       programStudy: 'Teknik Informatika',
     );
+    const course3 = CourseModel(
+      courseId: 'mk-si',
+      courseCode: 'SI3101',
+      courseName: 'Sistem Informasi Enterprise',
+      programStudy: 'Sistem Informasi',
+    );
 
     setUp(() {
       mockCourseService = MockCourseService();
@@ -74,17 +80,30 @@ void main() {
       provider.listenToCourses();
       expect(provider.state.isLoading, isTrue);
 
-      controller.add([course1, course2]);
+      controller.add([course1, course2, course3]);
       await Future<void>.delayed(Duration.zero);
 
       expect(provider.state.isSuccess, isTrue);
-      expect(provider.courses.length, 2);
+      expect(provider.courses.length, 3);
       expect(provider.getCourseById('mk-mobile'), course1);
       expect(provider.getCourseById('tidak-ada'), isNull);
       expect(provider.getCourseNameById('mk-basdat'), 'Basis Data');
+      expect(provider.availableProgramStudies, [
+        'Sistem Informasi',
+        'Teknik Informatika',
+      ]);
+      expect(
+        provider.coursesByProgramStudy('sistem informasi'),
+        [course3],
+      );
+      expect(
+        provider.prioritizedCourseOptions(['mk-si']).keys.first,
+        'mk-si',
+      );
       expect(provider.courseOptionsMap, {
         'mk-mobile': 'Pemrograman Mobile',
         'mk-basdat': 'Basis Data',
+        'mk-si': 'Sistem Informasi Enterprise',
       });
 
       provider.dispose();
