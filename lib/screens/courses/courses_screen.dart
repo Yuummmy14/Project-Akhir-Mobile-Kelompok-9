@@ -450,27 +450,79 @@ class CoursePostsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
     final postProvider = context.watch<PostProvider>();
     final courseProvider = context.watch<CourseProvider>();
     final posts = postProvider.postsByCourse(course.courseId);
+    final isEnrolled = authProvider.isEnrolledInCourse(course.courseId);
+    final canUpload = authProvider.isAdmin || isEnrolled;
+    final allowedCourseOptions = authProvider.isAdmin
+        ? courseProvider.courseOptionsMap
+        : courseProvider.enrolledCourseOptions(authProvider.enrolledCourseIds);
+
+    final enrollNotice = Container(
+      key: const Key('course_posts_enroll_notice'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.primaryMaroon,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Ikuti mata kuliah ini terlebih dahulu untuk mengunggah informasi atau tugas.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            key: const Key('course_posts_enroll_button'),
+            onPressed: () =>
+                authProvider.toggleEnrolledCourse(course.courseId),
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Ikuti'),
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
         title: Text(course.courseName),
       ),
       body: posts.isEmpty
-          ? const EmptyStateWidget(
+          ? EmptyStateWidget(
               icon: Icons.article_outlined,
               title: 'Belum Ada Informasi',
-              subtitle:
-                  'Belum ada publikasi untuk mata kuliah ini. Tekan + untuk menambahkan.',
+              subtitle: canUpload
+                  ? 'Belum ada publikasi untuk mata kuliah ini. Tekan + untuk menambahkan.'
+                  : 'Belum ada publikasi untuk mata kuliah ini.',
+              action: canUpload ? null : enrollNotice,
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-              itemCount: posts.length,
+              itemCount: posts.length + (canUpload ? 0 : 1),
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
-                final post = posts[index];
+                if (!canUpload && index == 0) {
+                  return enrollNotice;
+                }
+                final post = posts[canUpload ? index : index - 1];
                 final isBookmarked =
                     isBookmarkedSelector?.call(post.postId) ?? false;
 
@@ -486,7 +538,7 @@ class CoursePostsScreen extends StatelessWidget {
                         builder: (_) => DetailPostScreen(
                           post: post,
                           courseName: course.courseName,
-                          courseOptions: courseProvider.courseOptionsMap,
+                          courseOptions: allowedCourseOptions,
                           isBookmarked: isBookmarked,
                           onBookmarkTap: onBookmarkTap != null
                               ? () => onBookmarkTap!(post)
@@ -498,21 +550,25 @@ class CoursePostsScreen extends StatelessWidget {
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primaryMaroon,
-        foregroundColor: AppColors.surfaceWhite,
-        tooltip: 'Buat Informasi',
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => CreatePostScreen(
-                courseOptions: courseProvider.courseOptionsMap,
-              ),
-            ),
-          );
-        },
-        child: const Icon(Icons.add_rounded),
-      ),
+      floatingActionButton: canUpload
+          ? FloatingActionButton(
+              key: const Key('course_create_post_fab'),
+              backgroundColor: AppColors.primaryMaroon,
+              foregroundColor: AppColors.surfaceWhite,
+              tooltip: 'Buat Informasi',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CreatePostScreen(
+                      courseOptions: allowedCourseOptions,
+                      initialCourseId: course.courseId,
+                    ),
+                  ),
+                );
+              },
+              child: const Icon(Icons.add_rounded),
+            )
+          : null,
     );
   }
 }

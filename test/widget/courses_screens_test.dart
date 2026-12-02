@@ -171,6 +171,52 @@ void main() {
       expect(find.byType(CoursePostsScreen), findsOneWidget);
       expect(find.text('Info Kelas Pemrograman Mobile'), findsOneWidget);
       expect(find.text('Tugas Normalisasi Basis Data'), findsNothing);
+      // Mahasiswa belum mengikuti mk-mobile -> FAB disembunyikan & notice tampil
+      expect(
+        find.byKey(const Key('course_create_post_fab')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('course_posts_enroll_notice')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'mahasiswa yang mengikuti mata kuliah melihat FAB buat informasi di CoursePostsScreen',
+        (tester) async {
+      final enrolledMahasiswa = mahasiswaUser.copyWith(
+        enrolledCourseIds: const ['mk-mobile'],
+      );
+      final authProvider = await buildSignedInAuth(enrolledMahasiswa);
+      final courseProvider = CourseProvider(courseService: mockCourseService);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          courseProvider: courseProvider,
+          postProvider: postProvider,
+          child: const CoursePostsScreen(
+            course: CourseModel(
+              courseId: 'mk-mobile',
+              courseCode: 'IF3201',
+              courseName: 'Pemrograman Mobile',
+              programStudy: 'Teknik Informatika',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('course_create_post_fab')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('course_posts_enroll_notice')),
+        findsNothing,
+      );
     });
 
     testWidgets('admin melihat tombol Kelola Mata Kuliah di AppBar CoursesScreen',
