@@ -152,18 +152,30 @@ void main() {
         programStudy: 'Teknik Informatika',
         role: UserRole.admin,
         fcmToken: 'token-abc',
+        enrolledCourseIds: const ['mk-mobile', 'mk-basdat'],
         createdAt: createdAt,
       );
 
       final map = user.toMap();
       expect(map[FirestoreConstants.fieldUid], 'u-123');
       expect(map[FirestoreConstants.fieldRole], 'admin');
+      expect(
+        map[FirestoreConstants.fieldEnrolledCourseIds],
+        ['mk-mobile', 'mk-basdat'],
+      );
 
       final parsed = UserModel.fromMap(map);
       expect(parsed.uid, user.uid);
       expect(parsed.name, user.name);
       expect(parsed.role, UserRole.admin);
       expect(parsed.fcmToken, 'token-abc');
+      expect(parsed.enrolledCourseIds, ['mk-mobile', 'mk-basdat']);
+
+      // Fallback aman bila dokumen lama belum punya field enrolledCourseIds
+      final legacyMap = Map<String, dynamic>.from(map)
+        ..remove(FirestoreConstants.fieldEnrolledCourseIds);
+      final legacyUser = UserModel.fromMap(legacyMap);
+      expect(legacyUser.enrolledCourseIds, isEmpty);
     });
   });
 }

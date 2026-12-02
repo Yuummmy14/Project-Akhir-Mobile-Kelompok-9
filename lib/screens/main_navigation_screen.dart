@@ -77,10 +77,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
     final courseProvider = context.watch<CourseProvider>();
     final bookmarkProvider = context.watch<BookmarkProvider>();
     final holidayProvider = context.watch<HolidayProvider>();
-    final courseOptions = courseProvider.courseOptionsMap;
+    final enrolledCourseIds = authProvider.enrolledCourseIds;
+    final courseOptions = courseProvider.prioritizedCourseOptions(
+      enrolledCourseIds,
+    );
 
     final pages = <Widget>[
       widget.homePage ??
@@ -91,6 +95,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             courseOptions: courseOptions.isEmpty ? null : courseOptions,
             isBookmarkedSelector: bookmarkProvider.isBookmarked,
             onBookmarkTap: _handleBookmarkTap,
+            enrolledCourseIds: enrolledCourseIds,
+            onExploreCoursesTap: () {
+              setState(() {
+                _currentIndex = 1;
+              });
+            },
           ),
       widget.coursesPage ??
           CoursesScreen(

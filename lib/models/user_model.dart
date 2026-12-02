@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../core/constants/firestore_constants.dart';
 import '../core/enums/user_role.dart';
 
-/// Model data pengguna UNHASPACE sesuai skema koleksi `users` pada PRD v1.1.
+/// Model data pengguna UNHASPACE sesuai skema koleksi `users` pada PRD v2.0.
 class UserModel {
   const UserModel({
     required this.uid,
@@ -13,6 +14,7 @@ class UserModel {
     required this.programStudy,
     required this.role,
     this.fcmToken,
+    this.enrolledCourseIds = const <String>[],
     required this.createdAt,
   });
 
@@ -23,6 +25,7 @@ class UserModel {
   final String programStudy;
   final UserRole role;
   final String? fcmToken;
+  final List<String> enrolledCourseIds;
   final DateTime createdAt;
 
   factory UserModel.fromFirestore(
@@ -45,6 +48,11 @@ class UserModel {
       parsedCreatedAt = DateTime.now();
     }
 
+    final rawEnrolled = map[FirestoreConstants.fieldEnrolledCourseIds];
+    final parsedEnrolled = rawEnrolled is List
+        ? rawEnrolled.whereType<String>().toList()
+        : const <String>[];
+
     return UserModel(
       uid: (map[FirestoreConstants.fieldUid] as String?) ?? id ?? '',
       name: (map[FirestoreConstants.fieldName] as String?) ?? '',
@@ -54,6 +62,7 @@ class UserModel {
           (map[FirestoreConstants.fieldProgramStudy] as String?) ?? '',
       role: UserRole.fromString(map[FirestoreConstants.fieldRole] as String?),
       fcmToken: map[FirestoreConstants.fieldFcmToken] as String?,
+      enrolledCourseIds: parsedEnrolled,
       createdAt: parsedCreatedAt,
     );
   }
@@ -67,6 +76,7 @@ class UserModel {
       FirestoreConstants.fieldProgramStudy: programStudy,
       FirestoreConstants.fieldRole: role.firestoreValue,
       FirestoreConstants.fieldFcmToken: fcmToken,
+      FirestoreConstants.fieldEnrolledCourseIds: enrolledCourseIds,
       FirestoreConstants.fieldCreatedAt: Timestamp.fromDate(createdAt),
     };
   }
@@ -79,6 +89,7 @@ class UserModel {
     String? programStudy,
     UserRole? role,
     String? fcmToken,
+    List<String>? enrolledCourseIds,
     DateTime? createdAt,
   }) {
     return UserModel(
@@ -89,6 +100,7 @@ class UserModel {
       programStudy: programStudy ?? this.programStudy,
       role: role ?? this.role,
       fcmToken: fcmToken ?? this.fcmToken,
+      enrolledCourseIds: enrolledCourseIds ?? this.enrolledCourseIds,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -104,6 +116,7 @@ class UserModel {
         other.programStudy == programStudy &&
         other.role == role &&
         other.fcmToken == fcmToken &&
+        listEquals(other.enrolledCourseIds, enrolledCourseIds) &&
         other.createdAt == createdAt;
   }
 
@@ -116,6 +129,7 @@ class UserModel {
         programStudy,
         role,
         fcmToken,
+        Object.hashAll(enrolledCourseIds),
         createdAt,
       );
 
