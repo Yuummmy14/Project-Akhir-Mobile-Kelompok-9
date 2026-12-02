@@ -11,6 +11,7 @@ import '../widgets/holiday_banner.dart';
 import '../widgets/post_card.dart';
 import '../widgets/state_widgets.dart';
 import 'admin/manage_courses_screen.dart';
+import 'calendar/academic_calendar_screen.dart';
 import 'courses/courses_screen.dart';
 import 'home/home_screen.dart';
 import 'post/detail_post_screen.dart';
@@ -100,6 +101,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               setState(() {
                 _currentIndex = 1;
               });
+            },
+            onOpenCalendar: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AcademicCalendarScreen(
+                    enrolledCourseIds: enrolledCourseIds,
+                  ),
+                ),
+              );
             },
           ),
       widget.coursesPage ??
