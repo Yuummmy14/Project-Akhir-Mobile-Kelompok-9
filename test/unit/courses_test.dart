@@ -100,6 +100,10 @@ void main() {
         provider.prioritizedCourseOptions(['mk-si']).keys.first,
         'mk-si',
       );
+      expect(provider.enrolledCourseOptions(const <String>[]), isEmpty);
+      expect(provider.enrolledCourseOptions(['mk-si']), {
+        'mk-si': 'Sistem Informasi Enterprise',
+      });
       expect(provider.courseOptionsMap, {
         'mk-mobile': 'Pemrograman Mobile',
         'mk-basdat': 'Basis Data',

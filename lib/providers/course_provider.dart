@@ -50,6 +50,16 @@ class CourseProvider extends ChangeNotifier {
         .toList();
   }
 
+  /// Mengembalikan peta `{courseId: courseName}` khusus mata kuliah yang diikuti.
+  Map<String, String> enrolledCourseOptions(List<String> enrolledCourseIds) {
+    if (enrolledCourseIds.isEmpty) return const <String, String>{};
+    final enrolledSet = enrolledCourseIds.toSet();
+    return {
+      for (final course in courses.where((c) => enrolledSet.contains(c.courseId)))
+        course.courseId: course.courseName,
+    };
+  }
+
   /// Mengembalikan peta `{courseId: courseName}` dengan mata kuliah yang diikuti
   /// berada di urutan paling atas untuk dropdown `CreatePostScreen`.
   Map<String, String> prioritizedCourseOptions(List<String> enrolledCourseIds) {

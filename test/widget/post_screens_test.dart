@@ -57,6 +57,7 @@ void main() {
     nim: 'D121221001',
     programStudy: 'Teknik Informatika',
     role: UserRole.mahasiswa,
+    enrolledCourseIds: const ['mk-mobile', 'mk-basdat'],
     createdAt: DateTime(2026, 12, 1),
   );
 
@@ -328,6 +329,94 @@ void main() {
 
       expect(find.text('Judul informasi wajib diisi.'), findsOneWidget);
       expect(find.text('Deskripsi informasi wajib diisi.'), findsOneWidget);
+    });
+
+    testWidgets(
+        'mahasiswa tanpa mata kuliah diikuti melihat empty state dan tidak bisa submit',
+        (tester) async {
+      final unenrolledUser = ownerUser.copyWith(
+        enrolledCourseIds: const <String>[],
+      );
+      final authProvider = await buildSignedInAuthProvider(unenrolledUser);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          postProvider: postProvider,
+          child: const CreatePostScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('create_post_no_enrolled_courses')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('create_post_submit_button')),
+        findsNothing,
+      );
+    });
+
+    testWidgets(
+        'mahasiswa hanya melihat mata kuliah yang diikuti pada dropdown CreatePostScreen',
+        (tester) async {
+      final singleCourseUser = ownerUser.copyWith(
+        enrolledCourseIds: const ['mk-mobile'],
+      );
+      final authProvider = await buildSignedInAuthProvider(singleCourseUser);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          postProvider: postProvider,
+          child: const CreatePostScreen(
+            courseOptions: {
+              'mk-mobile': 'Pemrograman Mobile',
+              'mk-basdat': 'Basis Data',
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('create_post_course_dropdown')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pemrograman Mobile'), findsWidgets);
+      expect(find.text('Basis Data'), findsNothing);
+    });
+
+    testWidgets(
+        'admin melihat semua mata kuliah pada dropdown CreatePostScreen meski tidak enroll',
+        (tester) async {
+      final adminNoEnroll = adminUser.copyWith(
+        enrolledCourseIds: const <String>[],
+      );
+      final authProvider = await buildSignedInAuthProvider(adminNoEnroll);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          postProvider: postProvider,
+          child: const CreatePostScreen(
+            courseOptions: {
+              'mk-mobile': 'Pemrograman Mobile',
+              'mk-basdat': 'Basis Data',
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('create_post_course_dropdown')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pemrograman Mobile'), findsWidgets);
+      expect(find.text('Basis Data'), findsWidgets);
     });
   });
 
