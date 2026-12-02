@@ -181,6 +181,38 @@ void main() {
 
       expect(find.text('Belum Ada Informasi'), findsOneWidget);
     });
+
+    testWidgets(
+        'menampilkan hanya post matkul yang diikuti saat enrolledCourseIds terisi dan semua saat tap Semua Info',
+        (tester) async {
+      when(() => mockPostService.streamPosts())
+          .thenAnswer((_) => Stream<List<PostModel>>.value(samplePosts));
+
+      final authProvider = await buildSignedInAuthProvider(ownerUser);
+      final postProvider = PostProvider(postService: mockPostService);
+
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          authProvider: authProvider,
+          postProvider: postProvider,
+          child: const HomeScreen(
+            enrolledCourseIds: ['mk-mobile'],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Default hanya tampil post dari mk-mobile
+      expect(find.text('Pengumuman Kuliah Pengganti'), findsOneWidget);
+      expect(find.text('Tugas Basis Data Lanjut'), findsNothing);
+
+      // Tap Semua Info -> kedua post tampil
+      await tester.tap(find.byKey(const Key('home_filter_all_posts')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pengumuman Kuliah Pengganti'), findsOneWidget);
+      expect(find.text('Tugas Basis Data Lanjut'), findsOneWidget);
+    });
   });
 
   group('CreatePostScreen Widget Tests', () {
