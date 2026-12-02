@@ -122,10 +122,18 @@ class _HolidayBannerState extends State<HolidayBanner> {
 
     if (state.isLoading && nextHoliday == null) {
       return Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.primaryMaroon,
-          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFFCEEEB), Color(0xFFF2EDF6)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: AppColors.sunriseBlush.withValues(alpha: 0.45),
+          ),
+          boxShadow: AppColors.featuredShadow,
         ),
         child: const Row(
           children: [
@@ -134,16 +142,16 @@ class _HolidayBannerState extends State<HolidayBanner> {
               height: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2.2,
-                color: AppColors.backgroundCream,
+                color: AppColors.primaryMaroon,
               ),
             ),
             SizedBox(width: 12),
             Text(
               'Memuat info hari libur nasional...',
               style: TextStyle(
-                color: AppColors.surfaceWhite,
+                color: AppColors.textPrimary,
                 fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -156,8 +164,9 @@ class _HolidayBannerState extends State<HolidayBanner> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: AppColors.surfaceWhite,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColors.borderLight),
+          boxShadow: AppColors.cardShadow,
         ),
         child: Row(
           children: [
@@ -191,77 +200,92 @@ class _HolidayBannerState extends State<HolidayBanner> {
       return const SizedBox.shrink();
     }
 
-    return Material(
-      color: AppColors.primaryMaroon,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('holiday_banner_card'),
-        onTap: () => _showUpcomingSheet(context, provider.upcomingHolidays),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceWhite.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.event_note_rounded,
-                  color: AppColors.surfaceWhite,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Libur Terdekat: ${nextHoliday.localName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.surfaceWhite,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${nextHoliday.date.formatTanggal()} • Ketuk untuk lihat daftar',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.backgroundCream,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.backgroundCream,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  nextHoliday.countdownLabel,
-                  style: const TextStyle(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFFFF), Color(0xFFFCEEEB), Color(0xFFF2EDF6)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.sunriseBlush.withValues(alpha: 0.45),
+        ),
+        boxShadow: AppColors.featuredShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('holiday_banner_card'),
+          onTap: () => _showUpcomingSheet(context, provider.upcomingHolidays),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.blushTint.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.celebration_rounded,
                     color: AppColors.primaryMaroon,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    size: 22,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Libur Terdekat: ${nextHoliday.localName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${nextHoliday.date.formatTanggal()} • Ketuk untuk lihat daftar',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryMaroon,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    nextHoliday.countdownLabel,
+                    style: const TextStyle(
+                      color: AppColors.surfaceWhite,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

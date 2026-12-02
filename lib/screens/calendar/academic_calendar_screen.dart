@@ -200,8 +200,9 @@ class _AcademicCalendarScreenState extends State<AcademicCalendarScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFEFE9E2)),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Column(
         children: [

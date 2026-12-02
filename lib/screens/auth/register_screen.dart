@@ -85,14 +85,44 @@ class _RegisterScreenState extends State<RegisterScreen>
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Card(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceWhite,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFEFE9E2)),
+                  boxShadow: AppColors.cardShadow,
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(22),
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.blushTint.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Text(
+                                'VERIFIKASI MAHASISWA',
+                                style: TextStyle(
+                                  color: AppColors.primaryMaroon,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
                         Text(
                           'Buat Akun Mahasiswa',
                           style: Theme.of(context).textTheme.titleLarge,
@@ -217,7 +247,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                     color: AppColors.surfaceWhite,
                                   ),
                                 )
-                              : const Text('Daftar'),
+                              : const Text('Daftar Sekarang'),
                         ),
                       ],
                     ),

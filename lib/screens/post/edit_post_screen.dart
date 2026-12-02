@@ -201,10 +201,16 @@ class _EditPostScreenState extends State<EditPostScreen>
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Card(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceWhite,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFFEFE9E2)),
+              boxShadow: AppColors.cardShadow,
+            ),
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(20),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -220,39 +226,56 @@ class _EditPostScreenState extends State<EditPostScreen>
                         prefixIcon: Icon(Icons.title_rounded),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<PostCategory>(
+                    const SizedBox(height: 16),
+                    Text(
+                      'Kategori Informasi',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
                       key: const Key('edit_post_category_dropdown'),
-                      initialValue: _selectedCategory,
-                      decoration: const InputDecoration(
-                        labelText: 'Kategori',
-                        prefixIcon: Icon(Icons.category_outlined),
-                      ),
-                      items: PostCategory.values
-                          .map(
-                            (category) => DropdownMenuItem<PostCategory>(
-                              value: category,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    category.icon,
-                                    size: 18,
-                                    color: category.color,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(category.label),
-                                ],
-                              ),
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: PostCategory.values.map((category) {
+                        final selected = _selectedCategory == category;
+                        return ChoiceChip(
+                          selected: selected,
+                          showCheckmark: false,
+                          selectedColor: AppColors.primaryMaroon,
+                          backgroundColor: AppColors.backgroundCream,
+                          side: BorderSide(
+                            color: selected
+                                ? AppColors.primaryMaroon
+                                : AppColors.borderLight,
+                          ),
+                          shape: const StadiumBorder(),
+                          avatar: Icon(
+                            category.icon,
+                            size: 16,
+                            color: selected
+                                ? AppColors.surfaceWhite
+                                : category.color,
+                          ),
+                          label: Text(
+                            category.label,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? AppColors.surfaceWhite
+                                  : AppColors.textPrimary,
                             ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            _selectedCategory = value;
-                          });
-                        }
-                      },
+                          ),
+                          onSelected: (_) {
+                            setState(() {
+                              _selectedCategory = category;
+                            });
+                          },
+                        );
+                      }).toList(),
                     ),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(

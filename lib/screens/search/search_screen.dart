@@ -108,7 +108,7 @@ class _SearchScreenState extends State<SearchScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
             child: TextField(
               key: const Key('search_query_field'),
               controller: _searchController,
@@ -120,6 +120,17 @@ class _SearchScreenState extends State<SearchScreen> {
               decoration: InputDecoration(
                 hintText: 'Cari judul pengumuman, tugas, atau materi...',
                 prefixIcon: const Icon(Icons.search_rounded),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: Color(0xFFEFE9E2)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF801D35),
+                    width: 1.5,
+                  ),
+                ),
                 suffixIcon: hasActiveFilter
                     ? IconButton(
                         key: const Key('search_clear_button'),

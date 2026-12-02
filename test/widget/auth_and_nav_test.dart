@@ -244,7 +244,7 @@ void main() {
   });
 
   group('MainNavigationScreen & RBAC ProfileScreen Widget Tests', () {
-    testWidgets('BottomNavigationBar berpindah antar 5 menu utama',
+    testWidgets('Floating Pill Dock berpindah antar menu utama dan Search Bar membuka SearchScreen',
         (tester) async {
       when(() => mockAuthService.currentUser).thenReturn(null);
 
@@ -264,22 +264,24 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.text('UNHASPACE'), findsOneWidget);
 
-      await tester.tap(find.text('Courses'));
+      await tester.tap(find.text('Mata Kuliah'));
       await tester.pumpAndSettle();
       expect(find.byType(CoursesScreen), findsOneWidget);
-      expect(find.text('Mata Kuliah'), findsOneWidget);
+      expect(find.text('Mata Kuliah'), findsWidgets);
 
-      await tester.tap(find.text('Search'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SearchScreen), findsOneWidget);
-
-      await tester.tap(find.text('Saved'));
+      await tester.tap(find.text('Tersimpan'));
       await tester.pumpAndSettle();
       expect(find.byType(SavedScreen), findsOneWidget);
 
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('Belum Masuk Akun'), findsOneWidget);
+
+      await tester.tap(find.text('Beranda'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home_search_bar')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchScreen), findsOneWidget);
     });
 
     testWidgets('ProfileScreen menyembunyikan menu Admin untuk mahasiswa dan menampilkannya untuk admin',

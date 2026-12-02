@@ -9,6 +9,7 @@ import '../../providers/course_provider.dart';
 import '../../providers/post_provider.dart';
 import '../../widgets/post_card.dart';
 import '../../widgets/state_widgets.dart';
+import '../../widgets/unhaspace_header.dart';
 import '../admin/manage_courses_screen.dart';
 import '../post/create_post_screen.dart';
 import '../post/detail_post_screen.dart';
@@ -109,41 +110,54 @@ class _CoursesScreenState extends State<CoursesScreen> {
     final filteredCourses = courseProvider.coursesByProgramStudy(activeProdi);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mata Kuliah'),
-        actions: [
-          if (isAdmin)
-            IconButton(
-              key: const Key('courses_manage_admin_button'),
-              tooltip: 'Kelola Mata Kuliah',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ManageCoursesScreen(),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            UnhaspaceHeader(
+              sectionLabel: 'Mata Kuliah',
+              actions: [
+                if (isAdmin)
+                  IconButton(
+                    key: const Key('courses_manage_admin_button'),
+                    tooltip: 'Kelola Mata Kuliah',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ManageCoursesScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: AppColors.primaryMaroon,
+                    ),
                   ),
-                );
-              },
-              icon: const Icon(Icons.admin_panel_settings_outlined),
+              ],
             ),
-        ],
-      ),
-      body: RefreshIndicator(
-        color: AppColors.primaryMaroon,
-        onRefresh: courseProvider.refreshCourses,
-        child: _buildBody(
-          context: context,
-          courseProvider: courseProvider,
-          postProvider: postProvider,
-          isAdmin: isAdmin,
-          courses: courses,
-          myCourses: myCourses,
-          filteredCourses: filteredCourses,
-          availableProdis: availableProdis,
-          activeProdi: activeProdi,
-          enrolledIds: enrolledIds,
-          stateIsLoading: state.isLoading && !state.hasData,
-          stateError:
-              state.hasError && !state.hasData ? state.errorMessage : null,
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.primaryMaroon,
+                onRefresh: courseProvider.refreshCourses,
+                child: _buildBody(
+                  context: context,
+                  courseProvider: courseProvider,
+                  postProvider: postProvider,
+                  isAdmin: isAdmin,
+                  courses: courses,
+                  myCourses: myCourses,
+                  filteredCourses: filteredCourses,
+                  availableProdis: availableProdis,
+                  activeProdi: activeProdi,
+                  enrolledIds: enrolledIds,
+                  stateIsLoading: state.isLoading && !state.hasData,
+                  stateError: state.hasError && !state.hasData
+                      ? state.errorMessage
+                      : null,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -208,7 +222,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
       children: [
         if (myCourses.isNotEmpty) ...[
           Text(
@@ -286,6 +300,50 @@ class _CoursesScreenState extends State<CoursesScreen> {
               onTap: () => _openCoursePosts(context, filteredCourses[i]),
             ),
           ],
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceWhite,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFEFE9E2)),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.primaryMaroon,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Catatan Mahasiswa',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Pilih mata kuliah yang Anda ikuti untuk memfilter feed Beranda dan membuka akses unggah informasi.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -320,114 +378,122 @@ class _CourseCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryMaroon.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.primaryMaroon.withValues(alpha: 0.25),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFEFE9E2)),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 9,
                       ),
-                    ),
-                    child: Text(
-                      course.courseCode.isEmpty ? 'MK' : course.courseCode,
-                      style: const TextStyle(
-                        color: AppColors.primaryMaroon,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                      decoration: BoxDecoration(
+                        color: AppColors.blushTint.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          course.courseName,
-                          style: Theme.of(context).textTheme.titleMedium,
+                      child: Text(
+                        course.courseCode.isEmpty ? 'MK' : course.courseCode,
+                        style: const TextStyle(
+                          color: AppColors.primaryMaroon,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          course.programStudy,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.backgroundCream,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.borderLight),
-                    ),
-                    child: Text(
-                      '$postCount info',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  ActionChip(
-                    key: Key('enroll_course_${course.courseId}'),
-                    avatar: Icon(
-                      isEnrolled
-                          ? Icons.check_circle_rounded
-                          : Icons.add_circle_outline_rounded,
-                      size: 16,
-                      color: isEnrolled
-                          ? AppColors.surfaceWhite
-                          : AppColors.primaryMaroon,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            course.courseName,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            course.programStudy,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                    label: Text(
-                      isEnrolled ? 'Diikuti' : 'Ikuti',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.backgroundCream,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppColors.borderLight),
+                      ),
+                      child: Text(
+                        '$postCount info',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    ActionChip(
+                      key: Key('enroll_course_${course.courseId}'),
+                      avatar: Icon(
+                        isEnrolled
+                            ? Icons.check_circle_rounded
+                            : Icons.add_circle_outline_rounded,
+                        size: 16,
                         color: isEnrolled
                             ? AppColors.surfaceWhite
                             : AppColors.primaryMaroon,
                       ),
+                      label: Text(
+                        isEnrolled ? 'Diikuti' : 'Ikuti',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isEnrolled
+                              ? AppColors.surfaceWhite
+                              : AppColors.primaryMaroon,
+                        ),
+                      ),
+                      backgroundColor: isEnrolled
+                          ? AppColors.primaryMaroon
+                          : AppColors.surfaceWhite,
+                      side: const BorderSide(color: AppColors.primaryMaroon),
+                      shape: const StadiumBorder(),
+                      onPressed: onToggleEnroll,
                     ),
-                    backgroundColor: isEnrolled
-                        ? AppColors.primaryMaroon
-                        : AppColors.surfaceWhite,
-                    side: const BorderSide(color: AppColors.primaryMaroon),
-                    onPressed: onToggleEnroll,
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
