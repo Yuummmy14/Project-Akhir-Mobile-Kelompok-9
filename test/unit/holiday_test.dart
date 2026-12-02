@@ -152,5 +152,35 @@ void main() {
       expect(provider.state.hasError, isTrue);
       expect(provider.nextHoliday, isNull);
     });
+
+    test('loadHolidaysForYear mengisi cache tahunan dan mendukung lookup tanggal',
+        () async {
+      const jsonBody = '''
+[
+  {"date": "2026-12-25", "localName": "Hari Raya Natal", "name": "Christmas Day", "countryCode": "ID", "types": ["Public"]},
+  {"date": "2026-08-17", "localName": "Hari Kemerdekaan RI", "name": "Independence Day", "countryCode": "ID", "types": ["Public"]}
+]
+''';
+      when(() => mockClient.get(any()))
+          .thenAnswer((_) async => http.Response(jsonBody, 200));
+
+      final service = HolidayApiService(
+        client: mockClient,
+        nowProvider: () => DateTime(2026, 12, 1),
+      );
+      final provider = HolidayProvider(apiService: service);
+
+      await provider.loadHolidaysForYear(2026);
+      expect(provider.holidaysForYear(2026).length, 2);
+      expect(
+        provider.holidayOnDate(DateTime(2026, 12, 25))?.localName,
+        'Hari Raya Natal',
+      );
+      expect(provider.holidayOnDate(DateTime(2026, 12, 24)), isNull);
+
+      // Panggil kedua kali untuk tahun sama harus menggunakan cache (tidak fetch ulang)
+      await provider.loadHolidaysForYear(2026);
+      verify(() => mockClient.get(any())).called(1);
+    });
   });
 }
