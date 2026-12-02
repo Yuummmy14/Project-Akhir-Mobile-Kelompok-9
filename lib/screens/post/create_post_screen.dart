@@ -10,6 +10,7 @@ import '../../models/post_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/holiday_provider.dart';
 import '../../providers/post_provider.dart';
+import '../../widgets/state_widgets.dart';
 
 /// Daftar mata kuliah default sementara sebelum terhubung ke `CourseProvider` (Orang 3).
 const Map<String, String> kDefaultCourseOptions = {
@@ -26,10 +27,14 @@ class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({
     super.key,
     this.courseOptions,
+    this.initialCourseId,
+    this.onExploreCoursesTap,
   });
 
   /// Peta `{courseId: courseName}` dari `CourseProvider` saat integrasi Milestone 2.
   final Map<String, String>? courseOptions;
+  final String? initialCourseId;
+  final VoidCallback? onExploreCoursesTap;
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -45,16 +50,34 @@ class _CreatePostScreenState extends State<CreatePostScreen>
   String? _selectedCourseId;
   DateTime? _selectedDeadline;
 
-  Map<String, String> get _courses {
-    final options = widget.courseOptions;
-    if (options != null && options.isNotEmpty) return options;
-    return kDefaultCourseOptions;
+  Map<String, String> _allowedCourses(AuthProvider authProvider) {
+    final base = widget.courseOptions ?? kDefaultCourseOptions;
+    if (authProvider.isAdmin) return base;
+
+    final enrolledSet = authProvider.enrolledCourseIds.toSet();
+    return {
+      for (final entry in base.entries)
+        if (enrolledSet.contains(entry.key)) entry.key: entry.value,
+    };
+  }
+
+  String? _resolveSelectedCourseId(Map<String, String> allowedCourses) {
+    if (allowedCourses.isEmpty) return null;
+    if (_selectedCourseId != null &&
+        allowedCourses.containsKey(_selectedCourseId)) {
+      return _selectedCourseId;
+    }
+    if (widget.initialCourseId != null &&
+        allowedCourses.containsKey(widget.initialCourseId)) {
+      return widget.initialCourseId;
+    }
+    return allowedCourses.keys.first;
   }
 
   @override
   void initState() {
     super.initState();
-    _selectedCourseId = _courses.keys.first;
+    _selectedCourseId = widget.initialCourseId;
   }
 
   @override
@@ -122,6 +145,22 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       return;
     }
 
+    final allowedCourses = _allowedCourses(authProvider);
+    final targetCourseId = _resolveSelectedCourseId(allowedCourses);
+    if (!authProvider.isAdmin &&
+        (targetCourseId == null ||
+            !authProvider.isEnrolledInCourse(targetCourseId))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Anda hanya dapat mengunggah informasi pada mata kuliah yang Anda ikuti.',
+          ),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
     final postProvider = context.read<PostProvider>();
     final now = DateTime.now();
     final newPost = PostModel(
@@ -129,7 +168,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       category: _selectedCategory,
-      courseId: _selectedCourseId ?? _courses.keys.first,
+      courseId: targetCourseId!,
       authorId: currentUser.uid,
       authorName: currentUser.name,
       deadline: _selectedDeadline,
@@ -162,7 +201,45 @@ class _CreatePostScreenState extends State<CreatePostScreen>
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
     final isSubmitting = context.watch<PostProvider>().isSubmitting;
+    final allowedCourses = _allowedCourses(authProvider);
+    final activeCourseId = _resolveSelectedCourseId(allowedCourses);
+
+    if (allowedCourses.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Buat Informasi'),
+        ),
+        body: EmptyStateWidget(
+          key: const Key('create_post_no_enrolled_courses'),
+          icon: Icons.menu_book_outlined,
+          title: 'Belum Mengikuti Mata Kuliah',
+          subtitle:
+              'Anda hanya dapat mengunggah informasi pada mata kuliah yang Anda ikuti. Silakan pilih mata kuliah di menu Courses terlebih dahulu.',
+          action: SizedBox(
+            width: 220,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onExploreCoursesTap?.call();
+              },
+              icon: Icon(
+                widget.onExploreCoursesTap != null
+                    ? Icons.menu_book_rounded
+                    : Icons.arrow_back_rounded,
+                size: 18,
+              ),
+              label: Text(
+                widget.onExploreCoursesTap != null
+                    ? 'Pilih Mata Kuliah'
+                    : 'Kembali',
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -232,7 +309,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
                       key: const Key('create_post_course_dropdown'),
-                      initialValue: _selectedCourseId,
+                      initialValue: activeCourseId,
                       isExpanded: true,
                       validator: (val) => validateRequiredSelection<String>(
                         val,
@@ -242,7 +319,7 @@ class _CreatePostScreenState extends State<CreatePostScreen>
                         labelText: 'Mata Kuliah',
                         prefixIcon: Icon(Icons.menu_book_outlined),
                       ),
-                      items: _courses.entries
+                      items: allowedCourses.entries
                           .map(
                             (entry) => DropdownMenuItem<String>(
                               value: entry.key,

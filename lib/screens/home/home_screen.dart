@@ -306,6 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
             MaterialPageRoute<void>(
               builder: (_) => CreatePostScreen(
                 courseOptions: widget.courseOptions,
+                onExploreCoursesTap: widget.onExploreCoursesTap,
               ),
             ),
           );

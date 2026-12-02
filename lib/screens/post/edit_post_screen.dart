@@ -7,6 +7,7 @@ import '../../core/mixins/form_validator_mixin.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/holiday_model.dart';
 import '../../models/post_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/holiday_provider.dart';
 import '../../providers/post_provider.dart';
 import 'create_post_screen.dart';
@@ -36,17 +37,40 @@ class _EditPostScreenState extends State<EditPostScreen>
   late String _selectedCourseId;
   DateTime? _selectedDeadline;
 
-  Map<String, String> get _courses {
+  AuthProvider? _safeAuthProvider(BuildContext context, {bool listen = true}) {
+    try {
+      return listen
+          ? context.watch<AuthProvider>()
+          : context.read<AuthProvider>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Map<String, String> _allowedCourses(AuthProvider? authProvider) {
     final base = Map<String, String>.from(
       (widget.courseOptions != null && widget.courseOptions!.isNotEmpty)
           ? widget.courseOptions!
           : kDefaultCourseOptions,
     );
-    if (widget.post.courseId.isNotEmpty &&
-        !base.containsKey(widget.post.courseId)) {
-      base[widget.post.courseId] = widget.post.courseId;
+
+    final Map<String, String> filtered;
+    if (authProvider == null || authProvider.isAdmin) {
+      filtered = base;
+    } else {
+      final enrolledSet = authProvider.enrolledCourseIds.toSet();
+      filtered = {
+        for (final entry in base.entries)
+          if (enrolledSet.contains(entry.key)) entry.key: entry.value,
+      };
     }
-    return base;
+
+    if (widget.post.courseId.isNotEmpty &&
+        !filtered.containsKey(widget.post.courseId)) {
+      filtered[widget.post.courseId] =
+          base[widget.post.courseId] ?? widget.post.courseId;
+    }
+    return filtered;
   }
 
   @override
@@ -58,7 +82,8 @@ class _EditPostScreenState extends State<EditPostScreen>
     _selectedCategory = widget.post.category;
     _selectedCourseId = widget.post.courseId.isNotEmpty
         ? widget.post.courseId
-        : _courses.keys.first;
+        : (widget.courseOptions?.keys.firstOrNull ??
+            kDefaultCourseOptions.keys.first);
     _selectedDeadline = widget.post.deadline;
   }
 
@@ -115,6 +140,21 @@ class _EditPostScreenState extends State<EditPostScreen>
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
 
+    final authProvider = _safeAuthProvider(context, listen: false);
+    if (authProvider != null &&
+        !authProvider.isAdmin &&
+        !authProvider.isEnrolledInCourse(_selectedCourseId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Anda harus mengikuti mata kuliah tujuan untuk menyimpan perubahan.',
+          ),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
     final postProvider = context.read<PostProvider>();
     final updatedPost = widget.post.copyWith(
       title: _titleController.text.trim(),
@@ -151,6 +191,8 @@ class _EditPostScreenState extends State<EditPostScreen>
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = _safeAuthProvider(context, listen: true);
+    final allowedCourses = _allowedCourses(authProvider);
     final isSubmitting = context.watch<PostProvider>().isSubmitting;
 
     return Scaffold(
@@ -225,7 +267,7 @@ class _EditPostScreenState extends State<EditPostScreen>
                         labelText: 'Mata Kuliah',
                         prefixIcon: Icon(Icons.menu_book_outlined),
                       ),
-                      items: _courses.entries
+                      items: allowedCourses.entries
                           .map(
                             (entry) => DropdownMenuItem<String>(
                               value: entry.key,
