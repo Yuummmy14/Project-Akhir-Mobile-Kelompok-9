@@ -71,30 +71,63 @@ class _LoginScreenState extends State<LoginScreen> with FormValidatorMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.school_rounded,
-                    size: 56,
-                    color: AppColors.primaryMaroon,
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.blushTint.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.school_rounded,
+                            size: 14,
+                            color: AppColors.primaryMaroon,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'UNHASPACE PORTAL',
+                            style: TextStyle(
+                              color: AppColors.primaryMaroon,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(
-                    'UNHASPACE',
+                    'Selamat Datang Kembali!',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: AppColors.primaryMaroon,
-                          letterSpacing: 1.2,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
                         ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
-                    'Masuk untuk mengakses informasi perkuliahan Unhas',
+                    'Masuk untuk mengakses informasi perkuliahan & komunitas kampus Unhas',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 24),
-                  Card(
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceWhite,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFFEFE9E2)),
+                      boxShadow: AppColors.cardShadow,
+                    ),
                     child: Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(22),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -143,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> with FormValidatorMixin {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 22),
                             ElevatedButton(
                               key: const Key('login_submit_button'),
                               onPressed: isLoading ? null : _submit,
@@ -156,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> with FormValidatorMixin {
                                         color: AppColors.surfaceWhite,
                                       ),
                                     )
-                                  : const Text('Masuk'),
+                                  : const Text('Masuk ke Unhaspace'),
                             ),
                           ],
                         ),

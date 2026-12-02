@@ -5,7 +5,7 @@ import '../core/extensions/datetime_extension.dart';
 import '../core/theme/app_theme.dart';
 import '../models/post_model.dart';
 
-/// Smart Banner Carousel 3-slide di bagian atas Beranda:
+/// Smart Banner Carousel 3-slide bergaya Luminous Featured Card di bagian atas Beranda:
 /// 1) Deadline Terdekat, 2) Pengumuman Terbaru, 3) Info Hari Libur Nasional.
 class HomeHighlightBanner extends StatefulWidget {
   const HomeHighlightBanner({
@@ -63,7 +63,7 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 122,
+          height: 152,
           child: PageView(
             key: const Key('home_highlight_pageview'),
             controller: _pageController,
@@ -75,7 +75,7 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -87,7 +87,7 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
                   return AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     margin: const EdgeInsets.only(right: 6),
-                    width: active ? 18 : 6,
+                    width: active ? 20 : 6,
                     height: 6,
                     decoration: BoxDecoration(
                       color: active
@@ -112,12 +112,12 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     foregroundColor: AppColors.primaryMaroon,
                   ),
-                  icon: const Icon(Icons.calendar_month_rounded, size: 16),
+                  icon: const Icon(Icons.calendar_month_rounded, size: 15),
                   label: const Text(
                     'Kalender Akademik',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -137,9 +137,13 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
         ? ''
         : (widget.courseNameResolver?.call(post.courseId) ?? post.courseId);
 
-    return _BannerSlideCard(
+    return _LuminousBannerCard(
       key: const Key('banner_slide_deadline'),
-      gradientColors: const [AppColors.primaryMaroon, Color(0xFF9C1F37)],
+      gradientColors: const [
+        Color(0xFFFFFFFF),
+        Color(0xFFFCEEEB),
+        Color(0xFFF2EDF6),
+      ],
       badgeIcon: Icons.alarm_rounded,
       badgeLabel: 'Deadline Terdekat',
       trailingBadge: post?.deadline?.deadlineCountdown(now: now),
@@ -147,6 +151,7 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
       subtitle: post != null
           ? '$courseName • ${post.deadline!.formatTanggalLengkap()}'
           : 'Semua tugas & jadwalmu aman untuk saat ini.',
+      ctaLabel: post != null ? 'Lihat Detail' : 'Buka Kalender',
       onTap: post != null && widget.onPostTap != null
           ? () => widget.onPostTap!(post)
           : widget.onOpenCalendar,
@@ -158,9 +163,13 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
         ? ''
         : (widget.courseNameResolver?.call(post.courseId) ?? post.courseId);
 
-    return _BannerSlideCard(
+    return _LuminousBannerCard(
       key: const Key('banner_slide_announcement'),
-      gradientColors: const [Color(0xFF1E3A5F), Color(0xFF2E5984)],
+      gradientColors: const [
+        Color(0xFFFFFFFF),
+        Color(0xFFF3EEF8),
+        Color(0xFFFCEEEB),
+      ],
       badgeIcon: Icons.campaign_rounded,
       badgeLabel: 'Pengumuman Terbaru',
       trailingBadge: post?.createdAt.timeAgo(),
@@ -168,6 +177,7 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
       subtitle: post != null
           ? '$courseName • ${post.description}'
           : 'Info pengumuman penting akan tampil di sini.',
+      ctaLabel: post != null ? 'Baca Info' : null,
       onTap: post != null && widget.onPostTap != null
           ? () => widget.onPostTap!(post)
           : null,
@@ -188,20 +198,25 @@ class _HomeHighlightBannerState extends State<HomeHighlightBanner> {
       );
     }
 
-    return _BannerSlideCard(
+    return _LuminousBannerCard(
       key: const Key('banner_slide_holiday'),
-      gradientColors: const [Color(0xFF5D4037), Color(0xFF795548)],
+      gradientColors: const [
+        Color(0xFFFFFFFF),
+        Color(0xFFFDF0E8),
+        Color(0xFFFCEEEB),
+      ],
       badgeIcon: Icons.celebration_rounded,
       badgeLabel: 'Hari Libur Nasional',
       title: 'Cek Kalender Akademik',
       subtitle: 'Lihat jadwal hari libur nasional & seluruh tenggat kuliah.',
+      ctaLabel: 'Lihat Kalender',
       onTap: widget.onOpenCalendar,
     );
   }
 }
 
-class _BannerSlideCard extends StatelessWidget {
-  const _BannerSlideCard({
+class _LuminousBannerCard extends StatelessWidget {
+  const _LuminousBannerCard({
     super.key,
     required this.gradientColors,
     required this.badgeIcon,
@@ -209,6 +224,7 @@ class _BannerSlideCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.trailingBadge,
+    this.ctaLabel,
     this.onTap,
   });
 
@@ -218,6 +234,7 @@ class _BannerSlideCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? trailingBadge;
+  final String? ctaLabel;
   final VoidCallback? onTap;
 
   @override
@@ -230,74 +247,132 @@ class _BannerSlideCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.sunriseBlush.withValues(alpha: 0.45),
+        ),
+        boxShadow: AppColors.featuredShadow,
       ),
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Row(
                   children: [
-                    Icon(badgeIcon, size: 15, color: Colors.white),
-                    const SizedBox(width: 6),
-                    Text(
-                      badgeLabel,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.blushTint.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            badgeIcon,
+                            size: 13,
+                            color: AppColors.primaryMaroon,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            badgeLabel,
+                            style: const TextStyle(
+                              color: AppColors.primaryMaroon,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const Spacer(),
                     if (trailingBadge != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
+                          horizontal: 9,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
+                          color: AppColors.surfaceWhite.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.borderLight),
                         ),
                         child: Text(
                           trailingBadge!,
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
+                            color: AppColors.primaryMaroon,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 12,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12.5,
                   ),
                 ),
+                if (ctaLabel != null && onTap != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryMaroon,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          ctaLabel!,
+                          style: const TextStyle(
+                            color: AppColors.surfaceWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 12,
+                          color: AppColors.surfaceWhite,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

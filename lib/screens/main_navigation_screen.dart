@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_theme.dart';
 import '../models/post_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/bookmark_provider.dart';
@@ -14,6 +15,7 @@ import 'admin/manage_courses_screen.dart';
 import 'calendar/academic_calendar_screen.dart';
 import 'courses/courses_screen.dart';
 import 'home/home_screen.dart';
+import 'post/create_post_screen.dart';
 import 'post/detail_post_screen.dart';
 import 'profile/profile_screen.dart';
 import 'saved/saved_screen.dart';
@@ -50,7 +52,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 4);
+    _currentIndex =
+        widget.initialIndex >= 4 ? 3 : widget.initialIndex.clamp(0, 3);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final courseProvider = context.read<CourseProvider>();
@@ -99,10 +102,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             isBookmarkedSelector: bookmarkProvider.isBookmarked,
             onBookmarkTap: _handleBookmarkTap,
             enrolledCourseIds: enrolledCourseIds,
+            showFloatingActionButton: false,
             onExploreCoursesTap: () {
               setState(() {
                 _currentIndex = 1;
               });
+            },
+            onOpenSearch: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => widget.searchPage ?? const SearchScreen(),
+                ),
+              );
             },
             onOpenCalendar: () {
               Navigator.of(context).push(
@@ -119,7 +130,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             isBookmarkedSelector: bookmarkProvider.isBookmarked,
             onBookmarkTap: _handleBookmarkTap,
           ),
-      widget.searchPage ?? const SearchScreen(),
       widget.savedPage ?? const SavedScreen(),
       widget.profilePage ??
           ProfileScreen(
@@ -138,45 +148,199 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        key: const Key('main_bottom_nav'),
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: pages,
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_outlined),
-            activeIcon: Icon(Icons.menu_book_rounded),
-            label: 'Courses',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search_outlined),
-            activeIcon: Icon(Icons.search_rounded),
-            label: 'Search',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bookmark_border_rounded),
-            activeIcon: Icon(Icons.bookmark_rounded),
-            label: 'Saved',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 14,
+            child: SafeArea(
+              top: false,
+              child: _FloatingNavDock(
+                key: const Key('main_bottom_nav'),
+                currentIndex: _currentIndex,
+                onSelectTab: (index) {
+                  setState(() {
+                    _currentIndex = index;
+                  });
+                },
+                onTapCreate: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CreatePostScreen(
+                        courseOptions: courseProvider.courses.isEmpty
+                            ? null
+                            : uploadCourseOptions,
+                        onExploreCoursesTap: () {
+                          setState(() {
+                            _currentIndex = 1;
+                          });
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FloatingNavDock extends StatelessWidget {
+  const _FloatingNavDock({
+    super.key,
+    required this.currentIndex,
+    required this.onSelectTab,
+    required this.onTapCreate,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onSelectTab;
+  final VoidCallback onTapCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 66,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFEFE9E2)),
+        boxShadow: AppColors.dockShadow,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _DockNavItem(
+              icon: Icons.home_outlined,
+              activeIcon: Icons.home_rounded,
+              label: 'Beranda',
+              isActive: currentIndex == 0,
+              onTap: () => onSelectTab(0),
+            ),
+          ),
+          Expanded(
+            child: _DockNavItem(
+              icon: Icons.menu_book_outlined,
+              activeIcon: Icons.menu_book_rounded,
+              label: 'Mata Kuliah',
+              isActive: currentIndex == 1,
+              onTap: () => onSelectTab(1),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Material(
+              color: AppColors.primaryMaroon,
+              shape: const CircleBorder(),
+              elevation: 4,
+              shadowColor: AppColors.primaryMaroon.withValues(alpha: 0.35),
+              child: InkWell(
+                key: const Key('dock_create_post_button'),
+                customBorder: const CircleBorder(),
+                onTap: onTapCreate,
+                child: const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(
+                    Icons.add_rounded,
+                    color: AppColors.surfaceWhite,
+                    size: 26,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _DockNavItem(
+              icon: Icons.bookmark_border_rounded,
+              activeIcon: Icons.bookmark_rounded,
+              label: 'Tersimpan',
+              isActive: currentIndex == 2,
+              onTap: () => onSelectTab(2),
+            ),
+          ),
+          Expanded(
+            child: _DockNavItem(
+              icon: Icons.person_outline_rounded,
+              activeIcon: Icons.person_rounded,
+              label: 'Profil',
+              isActive: currentIndex == 3,
+              onTap: () => onSelectTab(3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DockNavItem extends StatelessWidget {
+  const _DockNavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isActive ? activeIcon : icon,
+              size: 22,
+              color: isActive
+                  ? AppColors.primaryMaroon
+                  : AppColors.textSecondary,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: isActive
+                    ? AppColors.primaryMaroon
+                    : AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: isActive ? 4 : 0,
+              height: 4,
+              decoration: const BoxDecoration(
+                color: AppColors.primaryMaroon,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

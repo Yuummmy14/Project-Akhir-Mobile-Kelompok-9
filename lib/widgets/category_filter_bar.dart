@@ -88,7 +88,7 @@ class _FilterChipItem extends StatelessWidget {
         color: isSelected ? AppColors.primaryMaroon : AppColors.borderLight,
       ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(999),
       ),
     );
   }
